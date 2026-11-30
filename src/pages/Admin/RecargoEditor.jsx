@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  leerRecargo,
+  leerConfigPrecios,
   guardarRecargo,
 } from "../../services/firebase/configFirebase";
 import { precioConRecargo, recargoValido } from "../../constants/recargo";
@@ -29,7 +29,8 @@ function RecargoEditor() {
   const [estado, setEstado] = useState(null);
 
   useEffect(() => {
-    leerRecargo()
+    leerConfigPrecios()
+      .then((config) => config.recargo)
       .then((r) => {
         setValor(String(r));
         setGuardado(r);

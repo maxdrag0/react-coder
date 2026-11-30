@@ -53,30 +53,16 @@
 }
 
 /*
-  En escritorio la tarjeta deja de flotar sin anclaje: un costado le da peso.
-
-  El degradado era un círculo centrado, que es el fondo que aparece en
-  cualquier login. Acá es un resplandor dorado bajo y ancho, como la luz que
-  deja un disparo contra el cielo: la única cosa que podría ser de esta
-  tienda y de ninguna otra.
+  En escritorio, dos mitades: la marca a la izquierda y el formulario a la
+  derecha. El costado dejo de ser un ::before vacio —un rectangulo negro que
+  se leia como algo que no cargo— y pasa a ser un <aside> con contenido, en
+  AuthCard.
 */
 @media (min-width: 900px) {
   .auth {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     justify-items: stretch;
     padding: 0;
-  }
-
-  .auth::before {
-    content: "";
-    background:
-      radial-gradient(
-        120% 60% at 50% 115%,
-        color-mix(in srgb, var(--gold) 22%, transparent),
-        transparent 70%
-      ),
-      var(--ground);
-    border-right: 1px solid var(--gold-linea);
   }
 
   .auth-card {
@@ -86,8 +72,27 @@
   }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .auth::before {
-    background: var(--ground);
+/*
+  La tarjeta tiene que ENTRAR en la pantalla. Medida en Chrome con el CSS
+  compilado: en una notebook de 1366x638 la version anterior pedia mas alto
+  del que habia, asi que la pagina tenia barra de scroll y el boton de
+  entrar quedaba abajo del borde. Una pantalla de login que obliga a
+  scrollear alarga un tramite de diez segundos.
+
+  Lo que se achica es el AIRE, no la letra: los campos y el boton conservan
+  su tamaño tactil.
+
+  Va al FINAL del archivo a proposito: un media query no aporta
+  especificidad, asi que si estuviera arriba de .auth-card le ganaria la
+  regla base y no se aplicaria nada.
+*/
+@media (max-height: 820px) and (min-width: 900px) {
+  .auth-card {
+    gap: var(--e-3);
+    padding: var(--e-5);
+  }
+
+  .auth-form {
+    gap: var(--e-3);
   }
 }

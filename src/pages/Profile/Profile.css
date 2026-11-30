@@ -253,3 +253,61 @@
   font-size: var(--t-xs);
   color: var(--exito);
 }
+
+/*
+  EL PERFIL EN ESCRITORIO: menu a la izquierda, lo elegido a la derecha.
+
+  Antes era una sola columna angosta de 32rem con todo apilado —datos,
+  preferencias, pedidos— en una pantalla de 1366px de ancho. Se leia como
+  una pagina de celular estirada: dos tercios de la ventana vacios y todo el
+  contenido en fila india, obligando a scrollear por algo que entra.
+
+  En celular no cambia nada: las dos partes se apilan y el menu queda arriba
+  como una fila de pestañas, que es lo que se espera en un telefono.
+
+  Todo esto va al FINAL del archivo a proposito: un media query no aporta
+  especificidad, asi que una regla de aca arriba le ganaria.
+*/
+.perfil-cuerpo {
+  display: grid;
+  gap: var(--e-5);
+}
+
+@media (min-width: 900px) {
+  .profile-card {
+    max-width: 60rem;
+  }
+
+  .perfil-cuerpo {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: var(--e-6);
+    align-items: start;
+  }
+
+  /* El menu deja de ser una pista horizontal de pastillas y pasa a ser una
+     lista vertical, que es lo que se espera a la izquierda. */
+  .perfil-pestanas {
+    flex-direction: column;
+    position: sticky;
+    top: var(--e-5);
+    margin-bottom: 0;
+  }
+
+  .perfil-pestana {
+    text-align: left;
+  }
+
+  /* La linea separa las dos columnas en vez de separar dos bloques
+     apilados. */
+  .perfil-panel {
+    padding-left: var(--e-6);
+    border-left: 1px solid var(--gold-linea);
+    min-height: 20rem;
+  }
+
+  /* Con dos columnas, el boton de salir no necesita quedar centrado a lo
+     ancho de toda la tarjeta. */
+  .perfil-pie {
+    justify-content: flex-start;
+  }
+}

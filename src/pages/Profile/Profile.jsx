@@ -60,115 +60,122 @@ const Profile = () => {
 
         <VerificacionPendiente />
 
-        <PestanasPerfil
-          actual={seccion}
-          onCambiar={setSeccion}
-          secciones={SECCIONES}
-        />
+        {/* En escritorio, menu a la izquierda y lo elegido a la derecha.
+            En celular las dos cosas se apilan y el menu queda arriba, como
+            una fila de pestañas. */}
+        <div className="perfil-cuerpo">
+          <PestanasPerfil
+            actual={seccion}
+            onCambiar={setSeccion}
+            secciones={SECCIONES}
+          />
 
-        {seccion === "pedidos" ? (
-          <div
-            id="perfil-panel-pedidos"
-            role="tabpanel"
-            aria-labelledby="perfil-tab-pedidos"
-          >
-            <MisPedidos />
-          </div>
-        ) : (
-          <div
-            id="perfil-panel-datos"
-            role="tabpanel"
-            aria-labelledby="perfil-tab-datos"
-          >
-            <section className="perfil-seccion">
-              <h3>Tus datos</h3>
-              <div className="profile-info">
-                <div className="info-group">
-                  <span className="info-label">Nombre:</span>
-                  <span className="info-value">
-                    {user.displayName || "Sin nombre"}
-                  </span>
+          {seccion === "pedidos" ? (
+            <div
+              id="perfil-panel-pedidos"
+              className="perfil-panel"
+              role="tabpanel"
+              aria-labelledby="perfil-tab-pedidos"
+            >
+              <MisPedidos />
+            </div>
+          ) : (
+            <div
+              id="perfil-panel-datos"
+              className="perfil-panel"
+              role="tabpanel"
+              aria-labelledby="perfil-tab-datos"
+            >
+              <section className="perfil-seccion">
+                <h3>Tus datos</h3>
+                <div className="profile-info">
+                  <div className="info-group">
+                    <span className="info-label">Nombre:</span>
+                    <span className="info-value">
+                      {user.displayName || "Sin nombre"}
+                    </span>
+                  </div>
+                  <div className="info-group">
+                    <span className="info-label">Email:</span>
+                    <span className="info-value">{user.email}</span>
+                  </div>
+                  <CampoEditable
+                    id="perfil-telefono"
+                    etiqueta="Teléfono:"
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder={cargando ? "Cargando..." : "11 2345-6789"}
+                    inicial={perfil?.telefono}
+                    cargando={cargando}
+                    validar={errorDeTelefono}
+                    normalizar={soloDigitos}
+                    onGuardar={(telefono) => guardar({ telefono })}
+                    ayuda="Es por donde te contactamos cuando hacés un pedido."
+                    okTexto="Teléfono guardado."
+                  />
+                  <CampoEditable
+                    id="perfil-direccion"
+                    etiqueta="Dirección:"
+                    type="text"
+                    autoComplete="street-address"
+                    placeholder={cargando ? "Cargando..." : "San Martín 742"}
+                    inicial={perfil?.direccion}
+                    cargando={cargando}
+                    validar={errorDeDireccion}
+                    normalizar={limpiarTexto}
+                    onGuardar={(direccion) => guardar({ direccion })}
+                    ayuda="Calle y altura. Es adonde mandamos el pedido."
+                    okTexto="Dirección guardada."
+                  />
+                  <CampoEditable
+                    id="perfil-ciudad"
+                    etiqueta="Ciudad o localidad:"
+                    type="text"
+                    autoComplete="address-level2"
+                    placeholder={cargando ? "Cargando..." : "Villa María"}
+                    inicial={perfil?.ciudad}
+                    cargando={cargando}
+                    validar={errorDeCiudad}
+                    normalizar={limpiarTexto}
+                    onGuardar={(ciudad) => guardar({ ciudad })}
+                    ayuda="La usamos para coordinar el envío."
+                    okTexto="Ciudad guardada."
+                  />
                 </div>
-                <div className="info-group">
-                  <span className="info-label">Email:</span>
-                  <span className="info-value">{user.email}</span>
-                </div>
-                <CampoEditable
-                  id="perfil-telefono"
-                  etiqueta="Teléfono:"
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder={cargando ? "Cargando..." : "11 2345-6789"}
-                  inicial={perfil?.telefono}
-                  cargando={cargando}
-                  validar={errorDeTelefono}
-                  normalizar={soloDigitos}
-                  onGuardar={(telefono) => guardar({ telefono })}
-                  ayuda="Es por donde te contactamos cuando hacés un pedido."
-                  okTexto="Teléfono guardado."
-                />
-                <CampoEditable
-                  id="perfil-direccion"
-                  etiqueta="Dirección:"
-                  type="text"
-                  autoComplete="street-address"
-                  placeholder={cargando ? "Cargando..." : "San Martín 742"}
-                  inicial={perfil?.direccion}
-                  cargando={cargando}
-                  validar={errorDeDireccion}
-                  normalizar={limpiarTexto}
-                  onGuardar={(direccion) => guardar({ direccion })}
-                  ayuda="Calle y altura. Es adonde mandamos el pedido."
-                  okTexto="Dirección guardada."
-                />
-                <CampoEditable
-                  id="perfil-ciudad"
-                  etiqueta="Ciudad o localidad:"
-                  type="text"
-                  autoComplete="address-level2"
-                  placeholder={cargando ? "Cargando..." : "Villa María"}
-                  inicial={perfil?.ciudad}
-                  cargando={cargando}
-                  validar={errorDeCiudad}
-                  normalizar={limpiarTexto}
-                  onGuardar={(ciudad) => guardar({ ciudad })}
-                  ayuda="La usamos para coordinar el envío."
-                  okTexto="Ciudad guardada."
-                />
-              </div>
-            </section>
+              </section>
 
-            <section className="perfil-seccion">
-              <h3>Preferencias</h3>
-              <div className="profile-info">
-                <div className="info-group">
-                  <span className="info-label">Tema:</span>
-                  <div className="info-value">
-                    <select
-                      value={themeMode}
-                      onChange={(e) => setThemeMode(e.target.value)}
-                      className="theme-select"
-                      aria-label="Tema de la interfaz"
-                    >
-                      <option value="system">Sistema (Automático)</option>
-                      <option value="light">Claro</option>
-                      <option value="dark">Oscuro</option>
-                    </select>
+              <section className="perfil-seccion">
+                <h3>Preferencias</h3>
+                <div className="profile-info">
+                  <div className="info-group">
+                    <span className="info-label">Tema:</span>
+                    <div className="info-value">
+                      <select
+                        value={themeMode}
+                        onChange={(e) => setThemeMode(e.target.value)}
+                        className="theme-select"
+                        aria-label="Tema de la interfaz"
+                      >
+                        <option value="system">Sistema (Automático)</option>
+                        <option value="light">Claro</option>
+                        <option value="dark">Oscuro</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </section>
+              </section>
 
-            {/* La salida va al pie de los DATOS y sin peso visual: es lo
+              {/* La salida va al pie de los DATOS y sin peso visual: es lo
             ultimo que alguien viene a hacer aca, y antes competia con todo
             lo demas. En la solapa de pedidos no pinta nada. */}
-            <footer className="perfil-pie">
-              <button type="button" className="logout-btn" onClick={salir}>
-                Cerrar sesión
-              </button>
-            </footer>
-          </div>
-        )}
+              <footer className="perfil-pie">
+                <button type="button" className="logout-btn" onClick={salir}>
+                  Cerrar sesión
+                </button>
+              </footer>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

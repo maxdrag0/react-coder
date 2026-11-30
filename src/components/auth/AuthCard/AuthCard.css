@@ -3,3 +3,59 @@
   color: var(--text-suave);
   font-size: var(--t-sm);
 }
+
+/*
+  El costado de la marca. Solo en escritorio: en celular la pantalla es el
+  formulario y nada más.
+*/
+.auth-marca {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .auth-marca {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: var(--e-3);
+    padding: var(--e-6);
+    /*
+      El resplandor dorado bajo y ancho, como la luz que deja un disparo
+      contra el cielo: lo único que podría ser de esta tienda y de ninguna
+      otra. Antes vivía en un ::before vacío y no se veía que fuera eso.
+    */
+    background:
+      radial-gradient(
+        120% 60% at 50% 115%,
+        color-mix(in srgb, var(--gold) 22%, transparent),
+        transparent 70%
+      ),
+      var(--ground);
+    border-right: 1px solid var(--gold-linea);
+  }
+
+  .auth-marca-logo {
+    width: 7rem;
+    height: auto;
+  }
+
+  .auth-marca-nombre {
+    margin: 0;
+    font-size: var(--t-xl);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  .auth-marca-bajada {
+    margin: 0;
+    max-width: 22rem;
+    color: var(--text-suave);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .auth-marca {
+    background: var(--ground);
+  }
+}

@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import CartProvider from "./contexts/cart/CartProvider.jsx";
 import { AuthProvider } from "./contexts/auth/AuthProvider.jsx";
 import { ThemeProvider } from "./contexts/theme/ThemeProvider.jsx";
+import PreciosProvider from "./contexts/precios/PreciosProvider.jsx";
 import "./main.css";
 
 // Derivado del base de Vite y no escrito a mano: si los dos no coinciden, el
@@ -18,7 +19,12 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <ThemeProvider>
         <AuthProvider>
           <CartProvider>
-            <App />
+            {/* Una sola lectura de "hay precios o no" para toda la tienda:
+                si cada tarjeta preguntara, una grilla de treinta productos
+                harian treinta consultas. */}
+            <PreciosProvider>
+              <App />
+            </PreciosProvider>
           </CartProvider>
         </AuthProvider>
       </ThemeProvider>

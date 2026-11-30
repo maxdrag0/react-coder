@@ -9,6 +9,7 @@ import "./Carrito.css";
 import { enviarOrden } from "@/services/api/ordenes";
 import Reconciliar from "./Reconciliar";
 import { usePerfil } from "@/hooks/usePerfil";
+import { usePrecios } from "@/contexts/precios/usePrecios";
 import { useDatosEnvio } from "./useDatosEnvio";
 import DatosEnvio from "./DatosEnvio";
 import { formatearTotal } from "@/utils/formatearPrecio";
@@ -18,6 +19,12 @@ function Carrito() {
   const { removeList, cartList, total, actualizarPrecio, deleteItem } =
     useCart();
   const { user } = useAuth();
+  /*
+    Modo presupuesto: no hay total que mostrar y el boton no manda un
+    pedido, pide un precio. Decir "Enviar pedido" cuando lo que entra es
+    una consulta promete algo que no esta pasando.
+  */
+  const { sinPrecios } = usePrecios();
   const {
     perfil,
     cargando: cargandoPerfil,
@@ -197,10 +204,12 @@ function Carrito() {
               </p>
             )}
 
-            <div className="carrito-total">
-              <span>Total</span>
-              <strong>{formatearTotal(total)}</strong>
-            </div>
+            {!sinPrecios && (
+              <div className="carrito-total">
+                <span>Total</span>
+                <strong>{formatearTotal(total)}</strong>
+              </div>
+            )}
 
             {envio.falta && <DatosEnvio {...envio} />}
 
@@ -215,12 +224,17 @@ function Carrito() {
               className="boton-ancho"
               disabled={isProcessing || cargandoPerfil || sinVerificar}
             >
-              {isProcessing ? "Procesando..." : "Enviar pedido"}
+              {isProcessing
+                ? "Procesando..."
+                : sinPrecios
+                  ? "Pedir presupuesto"
+                  : "Enviar pedido"}
             </Button>
 
             <p className="carrito-aviso">
-              Te contactamos para coordinar el pago y el envío. No se cobra nada
-              ahora.
+              {sinPrecios
+                ? "Te pasamos el presupuesto y coordinamos el pago y el envío. No se cobra nada ahora."
+                : "Te contactamos para coordinar el pago y el envío. No se cobra nada ahora."}
             </p>
           </aside>
         </div>

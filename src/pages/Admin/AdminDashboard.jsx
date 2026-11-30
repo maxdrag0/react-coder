@@ -37,6 +37,7 @@ import ProductoModal from "./ProductoModal";
 import TablaProductos from "./TablaProductos";
 import TablaPedidos from "./TablaPedidos";
 import TablaMensajes from "./TablaMensajes";
+import ModoPrecios from "./ModoPrecios";
 import RecargoEditor from "./RecargoEditor";
 import ListaPreciosPanel from "./ListaPrecios/ListaPreciosPanel";
 import BarraSeleccion from "./BarraSeleccion";
@@ -650,7 +651,15 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {pestana === "precios" && <RecargoEditor />}
+      {/* El modo presupuesto va ARRIBA: mientras esta prendido el recargo
+          no tiene efecto visible, y eso hay que entenderlo antes de tocar
+          porcentajes. */}
+      {pestana === "precios" && (
+        <>
+          <ModoPrecios />
+          <RecargoEditor />
+        </>
+      )}
 
       {pestana === "lista" && (
         <ListaPreciosPanel

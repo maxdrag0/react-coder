@@ -10,6 +10,8 @@ import {
   unidadesQueTrae,
 } from "@/constants/unidades";
 import { sePuedeComprar } from "@/constants/estadoProducto";
+import { usePrecios } from "@/contexts/precios/usePrecios";
+import ConsultarPrecio from "@/components/common/Precio/ConsultarPrecio";
 import { modelosDe } from "@/constants/modelos";
 import { Link } from "react-router-dom";
 import "./ItemDetails.css";
@@ -32,6 +34,7 @@ const mismoTexto = (a, b) => {
 
 function ItemDetails({ item }) {
   const { addToCart } = useCart();
+  const { sinPrecios } = usePrecios();
 
   // El modelo se elige primero: de el dependen las presentaciones y los
   // precios. Si el producto tiene uno solo, se elige solo y no se muestra el
@@ -170,9 +173,13 @@ function ItemDetails({ item }) {
                     {u.etiqueta}
                     {trae && <small> · trae {trae} unidades</small>}
                   </span>
-                  <span className="unidad-precio">
-                    {formatearPrecio(precioDe(item, u.clave, modeloId))}
-                  </span>
+                  {/* Con el modo presupuesto no hay importe, pero la opcion
+                      se sigue eligiendo: hay que saber QUE piden. */}
+                  {!sinPrecios && (
+                    <span className="unidad-precio">
+                      {formatearPrecio(precioDe(item, u.clave, modeloId))}
+                    </span>
+                  )}
                 </label>
               );
             })}
@@ -204,11 +211,12 @@ function ItemDetails({ item }) {
               Agregar al carrito
             </button>
 
-            {subtotal > 0 && (
+            {!sinPrecios && subtotal > 0 && (
               <p className="detalle-subtotal">
                 Subtotal <strong>{formatearPrecio(subtotal)}</strong>
               </p>
             )}
+            {sinPrecios === true && <ConsultarPrecio />}
           </div>
         )}
 

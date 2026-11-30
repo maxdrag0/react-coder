@@ -1,0 +1,43 @@
+/* Mismo cuerpo que el editor de recargo: son dos secciones de la misma
+   pantalla y tienen que leerse como una sola cosa. */
+.modo-precios {
+  display: grid;
+  gap: var(--e-3);
+  max-width: 40rem;
+  margin-bottom: var(--e-5);
+  padding: var(--e-4);
+  background: var(--surface);
+  border: 1px solid var(--gold-linea);
+  border-radius: var(--r-card);
+}
+
+.modo-precios h3 {
+  margin: 0;
+  font-size: var(--t-md);
+  color: var(--text);
+}
+
+.modo-precios-check {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.modo-precios-ayuda {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--text-suave);
+}
+
+/* El estado actual pesa más que la ayuda: es lo que hay que poder leer de
+   un vistazo al entrar. */
+.modo-precios-estado {
+  margin: 0;
+  padding: var(--e-3);
+  background: var(--surface-alto);
+  border-radius: var(--r-control);
+  font-size: var(--t-sm);
+  color: var(--text);
+}

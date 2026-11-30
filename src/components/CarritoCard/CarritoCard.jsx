@@ -6,10 +6,12 @@ import { formatearPrecio } from "@/utils/formatearPrecio";
 import { UNIDADES } from "@/constants/unidades";
 import { fotosDe } from "@/constants/fotos";
 import { nombreDeItem } from "@/constants/renglon";
+import { usePrecios } from "@/contexts/precios/usePrecios";
 import "./CarritoCard.css";
 
 function CarritoCard({ item }) {
   const { deleteItem, updateQuantity } = useCart();
+  const { sinPrecios } = usePrecios();
 
   const subtotal = (item.precioElegido || 0) * item.cantidad;
   const nombre = nombreDeItem(item);
@@ -38,9 +40,15 @@ function CarritoCard({ item }) {
         <p className="carrito-item-sub">
           {item.modeloEtiqueta && <strong>{item.modeloEtiqueta}</strong>}
           {item.modeloEtiqueta && " · "}
-          {etiquetaUnidad} · {formatearPrecio(item.precioElegido)} c/u
+          {etiquetaUnidad}
+          {!sinPrecios && " · " + formatearPrecio(item.precioElegido) + " c/u"}
         </p>
-        <p className="carrito-item-subtotal">{formatearPrecio(subtotal)}</p>
+        {/* El carrito vive en el navegador y guarda el precio que se vio:
+            si no se esconde aca, el modo presupuesto se filtra por la
+            puerta de atras. */}
+        {!sinPrecios && (
+          <p className="carrito-item-subtotal">{formatearPrecio(subtotal)}</p>
+        )}
       </div>
 
       <div className="carrito-item-acciones">

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { formatearPrecio } from "@/utils/formatearPrecio";
 import { SIN_MARCA } from "@/constants/marcas";
+import { usePrecios } from "@/contexts/precios/usePrecios";
 import "./FiltrosProductos.css";
 
 const porcentaje = (valor, min, max) =>
@@ -28,6 +29,8 @@ const FiltrosProductos = ({
   onLimpiar,
 }) => {
   const [abierto, setAbierto] = useState(false);
+  // Filtrar por algo que no se ve no es un filtro.
+  const { sinPrecios } = usePrecios();
 
   // Elegir categoria navega y cambia el listado: es la accion final, asi que
   // cierra el panel. Las marcas y el precio se eligen varias seguidas y no
@@ -138,28 +141,32 @@ const FiltrosProductos = ({
           </fieldset>
         )}
 
-        <fieldset className="filtro-grupo">
-          <legend>Precio</legend>
-          <label className="solo-lectores" htmlFor="filtro-precio">
-            Precio máximo por unidad
-          </label>
-          <input
-            id="filtro-precio"
-            className="filtro-precio"
-            type="range"
-            min={precioMin}
-            max={precioMax}
-            step={Math.max(1, Math.round((precioMax - precioMin) / 100))}
-            value={rango[1]}
-            onChange={(e) => onRango([precioMin, Number(e.target.value)])}
-            aria-valuetext={formatearPrecio(rango[1]) ?? "$0"}
-            style={{ "--relleno": porcentaje(rango[1], precioMin, precioMax) }}
-          />
-          <p className="filtro-rango">
-            Hasta <strong>{formatearPrecio(rango[1]) ?? "$0"}</strong> por
-            unidad
-          </p>
-        </fieldset>
+        {!sinPrecios && (
+          <fieldset className="filtro-grupo">
+            <legend>Precio</legend>
+            <label className="solo-lectores" htmlFor="filtro-precio">
+              Precio máximo por unidad
+            </label>
+            <input
+              id="filtro-precio"
+              className="filtro-precio"
+              type="range"
+              min={precioMin}
+              max={precioMax}
+              step={Math.max(1, Math.round((precioMax - precioMin) / 100))}
+              value={rango[1]}
+              onChange={(e) => onRango([precioMin, Number(e.target.value)])}
+              aria-valuetext={formatearPrecio(rango[1]) ?? "$0"}
+              style={{
+                "--relleno": porcentaje(rango[1], precioMin, precioMax),
+              }}
+            />
+            <p className="filtro-rango">
+              Hasta <strong>{formatearPrecio(rango[1]) ?? "$0"}</strong> por
+              unidad
+            </p>
+          </fieldset>
+        )}
 
         <div className="filtros-pie">
           {hayFiltros && (

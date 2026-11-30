@@ -1,11 +1,14 @@
 import { Link } from "react-router-dom";
 import Precio from "@/components/common/Precio/Precio";
+import ConsultarPrecio from "@/components/common/Precio/ConsultarPrecio";
+import { usePrecios } from "@/contexts/precios/usePrecios";
 import Media from "@/components/common/Media/Media";
 import { sePuedeComprar } from "@/constants/estadoProducto";
 import { modelosDe } from "@/constants/modelos";
 import "./Item.css";
 
 function Item({ item }) {
+  const { sinPrecios } = usePrecios();
   const nombre = item.nombre;
   const modelos = modelosDe(item).length;
 
@@ -35,7 +38,11 @@ function Item({ item }) {
 
           {/* El stock no se muestra: hasta definir si se cuenta por unidad,
               display o bulto, cualquier número sería engañoso. */}
-          <Precio item={item} compacto />
+          {/* null es "todavia no se sabe": no se dibuja nada. Mostrar el
+              precio medio segundo y despues esconderlo es lo que el modo
+              presupuesto viene a evitar. */}
+          {sinPrecios === true && <ConsultarPrecio />}
+          {sinPrecios === false && <Precio item={item} compacto />}
         </div>
       </Link>
     </article>

@@ -1,8 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { precioDe } from "@/constants/unidades";
+import { services } from "@/services/index.js";
+import { useAuth } from "@/contexts/auth/useAuth";
 import { CartContext } from "./CartContext.js";
-
-const CLAVE_GUARDADO = "carrito";
+import {
+  leerGuardado,
+  escribirGuardado,
+  borrarCompartido,
+} from "./guardadoCarrito.js";
+import { repreciar } from "./repreciar.js";
 
 // Un mismo producto puede estar en el carrito en más de una unidad de compra
 // (dos bultos y tres unidades sueltas) y en más de un modelo (dos bengalas
@@ -14,42 +20,86 @@ const CLAVE_GUARDADO = "carrito";
 const claveDe = (codigo, unidad, modeloId) =>
   `${codigo}__${modeloId ?? ""}__${unidad}`;
 
-// Lo guardado viene del navegador de alguien, que pudo editarlo, y del
-// formato que tenía la app la última vez. Se valida renglón por renglón en
-// vez de confiar: un carrito corrupto no puede dejar la tienda en blanco.
-const esRenglonValido = (r) =>
-  r &&
-  typeof r.clave === "string" &&
-  typeof r.codigo !== "undefined" &&
-  typeof r.precioElegido === "number" &&
-  r.precioElegido > 0 &&
-  typeof r.cantidad === "number" &&
-  r.cantidad > 0;
+/*
+  El uid viaja JUNTO a los renglones en un solo estado, y no en dos.
 
-const leerGuardado = () => {
-  try {
-    const crudo = localStorage.getItem(CLAVE_GUARDADO);
-    if (!crudo) return [];
-    const datos = JSON.parse(crudo);
-    if (!Array.isArray(datos)) return [];
-    return datos.filter(esRenglonValido);
-  } catch {
-    // localStorage puede fallar en modo privado o con el almacenamiento
-    // bloqueado. El carrito vacío es un estado válido; romper no.
-    return [];
-  }
-};
+  Separados hay una ventana: cambia la cuenta, el efecto que guarda corre
+  con los renglones de la cuenta anterior y los escribe bajo la clave de la
+  nueva. Guardados juntos, lo que se escribe siempre pertenece a la cuenta
+  que está al lado.
+*/
+const SIN_CARGAR = undefined;
 
 const CartProvider = ({ children }) => {
-  const [cartList, setCartList] = useState(leerGuardado);
+  /*
+    Sin sesión resuelta todavía —o montado fuera del AuthProvider, como en
+    algunos tests— el carrito es el del visitante. No se desestructura
+    directo: useAuth devuelve null fuera del provider y eso tiraría.
+  */
+  const sesion = useAuth();
+  const uid = sesion?.user?.uid ?? null;
+
+  const [estado, setEstado] = useState({ uid: SIN_CARGAR, items: [] });
+  const cartList = estado.items;
+
+  const cambiarItems = (fn) =>
+    setEstado((actual) => ({ ...actual, items: fn(actual.items) }));
+
+  // 1. Al entrar y al cambiar de cuenta: traer el carrito de ESA cuenta.
+  useEffect(() => {
+    setEstado({ uid, items: leerGuardado(uid) });
+    borrarCompartido();
+  }, [uid]);
+
+  // 2. Guardar. Nunca antes de haber cargado: escribiría un carrito vacío
+  //    encima del que la persona tenía.
+  useEffect(() => {
+    if (estado.uid === SIN_CARGAR) return;
+    escribirGuardado(estado.uid, estado.items);
+  }, [estado]);
+
+  /*
+    3. Reponer los precios con los de hoy.
+
+    Lo guardado trae el precio del día que se agregó, y un carrito armado
+    antes de separar los costos guarda EL COSTO. Depende del conjunto de
+    códigos y no de los renglones: repreciar no cambia los códigos, así que
+    el efecto no se vuelve a disparar por su propio resultado.
+  */
+  const codigos = useMemo(
+    () => [...new Set(cartList.map((i) => i.codigo))].sort(),
+    [cartList],
+  );
+  const huella = codigos.join(",");
 
   useEffect(() => {
-    try {
-      localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(cartList));
-    } catch {
-      // Sin persistencia la tienda sigue andando; solo se pierde al refrescar.
-    }
-  }, [cartList]);
+    if (codigos.length === 0) return;
+    let vigente = true;
+
+    Promise.all(
+      codigos.map((codigo) =>
+        services.firebase.obtenerProductosPorCodigo(codigo).catch(() => null),
+      ),
+    ).then((encontrados) => {
+      if (!vigente) return;
+      /*
+        Los que fallaron quedan afuera del mapa. Un mapa vacío —se cayó la
+        red— deja el carrito como estaba: mostrar un precio viejo es malo,
+        vaciarle el carrito a alguien por un fallo de red es peor.
+      */
+      const mapa = new Map(
+        encontrados.filter(Boolean).map((p) => [p.codigo, p]),
+      );
+      cambiarItems((items) => repreciar(items, mapa));
+    });
+
+    return () => {
+      vigente = false;
+    };
+    // `huella` es el conjunto de códigos; `codigos` cambia de referencia con
+    // cada repreciado y volvería a disparar la consulta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [huella]);
 
   const total = cartList.reduce(
     (acc, item) => acc + (item.precioElegido || 0) * item.cantidad,
@@ -62,7 +112,7 @@ const CartProvider = ({ children }) => {
     const clave = claveDe(item.codigo, unidad, modelo?.id);
     const precioElegido = precioDe(item, unidad, modelo?.id) ?? 0;
 
-    setCartList((actual) => {
+    cambiarItems((actual) => {
       const existente = actual.find((i) => i.clave === clave);
 
       if (existente) {
@@ -91,7 +141,7 @@ const CartProvider = ({ children }) => {
 
   const updateQuantity = (clave, cantidad) => {
     if (cantidad <= 0) return;
-    setCartList((actual) =>
+    cambiarItems((actual) =>
       actual.map((i) => (i.clave === clave ? { ...i, cantidad } : i)),
     );
   };
@@ -102,16 +152,16 @@ const CartProvider = ({ children }) => {
     se queda en el carrito con el precio nuevo.
   */
   const actualizarPrecio = (clave, precio) =>
-    setCartList((actual) =>
+    cambiarItems((actual) =>
       actual.map((i) =>
         i.clave === clave ? { ...i, precioElegido: precio } : i,
       ),
     );
 
-  const removeList = () => setCartList([]);
+  const removeList = () => cambiarItems(() => []);
 
   const deleteItem = (clave) =>
-    setCartList((actual) => actual.filter((i) => i.clave !== clave));
+    cambiarItems((actual) => actual.filter((i) => i.clave !== clave));
 
   return (
     <CartContext.Provider

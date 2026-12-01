@@ -1,26 +1,24 @@
 /*
-  El recargo: un solo porcentaje sobre todos los precios de todos los
-  productos.
+  El recargo: un solo porcentaje sobre todos los costos.
 
-  El catálogo guarda lo que dice la lista del proveedor. Lo que ve el cliente
-  es ese precio más el recargo, y el porcentaje se edita en el panel. Guardar
-  el precio de lista y no el de venta tiene una ventaja concreta: cuando llega
-  la lista del año que viene se reemplaza tal cual, sin recalcular márgenes
-  producto por producto.
+  El costo vive en la colección `costos` y el porcentaje en `config/margen`,
+  los dos de lectura solo para el admin. Lo que se guarda en `products` —el
+  catálogo público— es la cuenta de esos dos, o sea el precio final.
 
-  DÓNDE SE APLICA. En la fachada `services.firebase`, que es por donde lee la
-  tienda, y en api/orden.js, que es por donde cotiza el servidor. El panel de
-  administración importa directo de productosFirebase y por eso sigue viendo
-  los precios de lista, que son los que edita.
+  DÓNDE SE APLICA: SOLO EN EL PANEL, al guardar. En
+  `src/pages/Admin/conCosto.js` cuando se guarda un producto, y en
+  `RecargoEditor` cuando se cambia el porcentaje y se republican todos los
+  precios.
 
-  Eso NO es una convención que haya que recordar: son dos caminos de import
-  distintos, y hay un test que falla si alguien los junta.
+  NO se aplica en la tienda ni en el servidor, y eso es el punto: si el
+  navegador del cliente hiciera esta cuenta, el porcentaje tendría que
+  viajar hasta ahí, y con el precio final a la vista eso revela el costo
+  —es una división—. Hay un test, recargoCableado, que falla si alguien lo
+  vuelve a conectar del otro lado.
 
-  POR QUÉ IMPORTA QUE LOS DOS APLIQUEN LO MISMO: cuando se manda un pedido, el
-  servidor recalcula el total para que el navegador no pueda inventarlo. Si la
-  tienda mostrara el precio con recargo y el servidor cotizara sin él, todos
-  los pedidos fallarían con "tu carrito está desactualizado" y nadie podría
-  comprar.
+  Y el servidor cotiza leyendo el precio publicado tal cual. Si le sumara un
+  margen cobraría distinto de lo que la tienda muestra, y todos los pedidos
+  volverían con "tu carrito está desactualizado".
 */
 
 /** Mostrar el precio de lista tal cual. Es el valor seguro ante cualquier duda. */

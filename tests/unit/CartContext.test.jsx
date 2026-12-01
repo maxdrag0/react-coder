@@ -136,7 +136,7 @@ describe("CartContext — persistencia", () => {
     montar();
     await user.click(screen.getByText("+bulto"));
 
-    const guardado = JSON.parse(localStorage.getItem("carrito"));
+    const guardado = JSON.parse(localStorage.getItem("carrito:anon"));
     expect(guardado).toHaveLength(1);
     expect(guardado[0].unidad).toBe("bulto");
     expect(guardado[0].precioElegido).toBe(390000);
@@ -160,24 +160,24 @@ describe("CartContext — persistencia", () => {
     await user.click(screen.getByText("+unidad"));
     await user.click(screen.getByText("borrar primero"));
 
-    expect(JSON.parse(localStorage.getItem("carrito"))).toEqual([]);
+    expect(JSON.parse(localStorage.getItem("carrito:anon"))).toEqual([]);
   });
 
   it("arranca vacío si lo guardado está corrupto, sin romper la app", () => {
-    localStorage.setItem("carrito", "esto no es json");
+    localStorage.setItem("carrito:anon", "esto no es json");
     montar();
     expect(screen.getByTestId("renglones")).toHaveTextContent("0");
   });
 
   it("ignora lo guardado si no es un arreglo", () => {
-    localStorage.setItem("carrito", JSON.stringify({ truco: true }));
+    localStorage.setItem("carrito:anon", JSON.stringify({ truco: true }));
     montar();
     expect(screen.getByTestId("renglones")).toHaveTextContent("0");
   });
 
   it("descarta renglones sin clave o sin precio", () => {
     localStorage.setItem(
-      "carrito",
+      "carrito:anon",
       JSON.stringify([
         { clave: "1__unitario", precioElegido: 100, cantidad: 2, codigo: "1" },
         { codigo: "2", cantidad: 1 },

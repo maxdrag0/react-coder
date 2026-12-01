@@ -11,10 +11,7 @@ import {
   eliminarProductos,
   renombrarProducto,
 } from "../../services/firebase/productosFirebase";
-import {
-  obtenerTodasLasCompras,
-  actualizarCompra,
-} from "../../services/firebase/comprasFirebase";
+import { obtenerTodasLasCompras } from "../../services/firebase/comprasFirebase";
 import {
   obtenerMensajes,
   marcarMensajeComoLeido,
@@ -461,28 +458,6 @@ const AdminDashboard = () => {
     local. Si la escritura falla se recarga, que es la unica forma de volver
     a la verdad.
   */
-  const cambiarEstadoPedido = async (id, estado) => {
-    setPedidos((actual) =>
-      actual.map((p) => (p.id === id ? { ...p, estado } : p)),
-    );
-    try {
-      await actualizarCompra(id, { estado });
-    } catch {
-      await cargar();
-    }
-  };
-
-  const guardarNotaPedido = async (id, nota) => {
-    setPedidos((actual) =>
-      actual.map((p) => (p.id === id ? { ...p, nota } : p)),
-    );
-    try {
-      await actualizarCompra(id, { nota });
-    } catch {
-      await cargar();
-    }
-  };
-
   const guardarNotaMensaje = async (id, nota) => {
     setMensajes((actual) =>
       actual.map((m) => (m.id === id ? { ...m, nota } : m)),
@@ -640,12 +615,12 @@ const AdminDashboard = () => {
             visibles={pedidosFiltrados.length}
           />
           <div className="admin-products">
+            {/* La tabla es para mirar: el estado y la nota se editan en
+                Gestionar, que es donde esta todo lo del pedido junto. */}
             <TablaPedidos
               pedidos={pedidosFiltrados}
               productos={productos}
               recargo={recargo}
-              onEstado={cambiarEstadoPedido}
-              onNota={guardarNotaPedido}
             />
           </div>
         </>

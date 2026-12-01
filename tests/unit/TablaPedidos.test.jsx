@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import TablaPedidos from "@/pages/Admin/TablaPedidos";
 
 const PEDIDO = {
@@ -12,35 +12,28 @@ const PEDIDO = {
   items: [{ cantidad: 2, nombre: "Torta 100 tiros", unidad: "display" }],
 };
 
-const onEstado = vi.fn();
-const onNota = vi.fn();
-
 const montar = (pedidos) =>
   render(
-    <TablaPedidos pedidos={pedidos} onEstado={onEstado} onNota={onNota} />,
+    <MemoryRouter>
+      <TablaPedidos pedidos={pedidos} />
+    </MemoryRouter>,
   );
 
-beforeEach(() => {
-  onEstado.mockReset();
-  onNota.mockReset();
-});
-
+/*
+  La tabla es para MIRAR: el estado se lee de un vistazo y lo que hay que
+  hacer se hace en Gestionar. Antes cada fila traia un select y un textarea
+  —dos controles por pedido— que en celular convertian cada tarjeta en un
+  formulario.
+*/
 describe("TablaPedidos: estado", () => {
-  it("un pedido sin el campo arranca en Nuevo", () => {
+  it("un pedido sin el campo se muestra como Nuevo", () => {
     montar([PEDIDO]);
-    expect(screen.getByLabelText(/estado del pedido ORD-1/i)).toHaveValue(
-      "nuevo",
-    );
+    expect(screen.getByText("Nuevo")).toBeInTheDocument();
   });
 
-  it("avisa el cambio de estado con el id del pedido", async () => {
-    const usuario = userEvent.setup();
+  it("ya no se edita desde la tabla", () => {
     montar([PEDIDO]);
-    await usuario.selectOptions(
-      screen.getByLabelText(/estado del pedido ORD-1/i),
-      "pagado",
-    );
-    expect(onEstado).toHaveBeenCalledWith("ORD-1", "pagado");
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 
   it("marca la fila de un pedido nuevo para que salte a la vista", () => {
@@ -51,31 +44,19 @@ describe("TablaPedidos: estado", () => {
   });
 });
 
-describe("TablaPedidos: nota", () => {
-  it("guarda al salir del campo", async () => {
-    const usuario = userEvent.setup();
+describe("TablaPedidos: gestionar", () => {
+  it("lleva a la pantalla del pedido", () => {
     montar([PEDIDO]);
-    const nota = screen.getByLabelText(/nota del pedido ORD-1/i);
-    await usuario.type(nota, "Llamar a las 18");
-    await usuario.tab();
-    expect(onNota).toHaveBeenCalledWith("ORD-1", "Llamar a las 18");
-  });
-
-  it("NO escribe si se entra y se sale sin tocar nada", async () => {
-    // Sin esto, pasar por los campos de veinte filas serían veinte
-    // escrituras en Firestore que no cambian nada.
-    const usuario = userEvent.setup();
-    montar([{ ...PEDIDO, nota: "ya estaba" }]);
-    await usuario.click(screen.getByLabelText(/nota del pedido ORD-1/i));
-    await usuario.tab();
-    expect(onNota).not.toHaveBeenCalled();
-  });
-
-  it("muestra la nota que ya tenía el pedido", () => {
-    montar([{ ...PEDIDO, nota: "transfirió el 50%" }]);
-    expect(screen.getByLabelText(/nota del pedido ORD-1/i)).toHaveValue(
-      "transfirió el 50%",
+    expect(screen.getByRole("link", { name: /gestionar/i })).toHaveAttribute(
+      "href",
+      "/admin/pedido/ORD-1",
     );
+  });
+
+  it("la nota se ve pero no se escribe acá", () => {
+    montar([{ ...PEDIDO, nota: "transfirió el 50%" }]);
+    expect(screen.getByText(/transfirió el 50%/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });
 
@@ -97,8 +78,10 @@ describe("TablaPedidos: contacto", () => {
   });
 
   it("muestra el número sin link si no se puede armar el de WhatsApp", () => {
+    // Por el nombre: desde que cada fila tiene el link de Gestionar, "no hay
+    // ningun link" dejo de significar "no hay link de WhatsApp".
     montar([{ ...PEDIDO, buyer: { ...PEDIDO.buyer, telefono: "123" } }]);
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: /123/ })).toBeNull();
     expect(screen.getByText("123")).toBeInTheDocument();
   });
 });

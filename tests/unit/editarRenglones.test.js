@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   cambiarCantidad,
+  normalizarCantidad,
   cambiarProducto,
   cambiarPrecio,
   agregarRenglon,
@@ -55,10 +56,24 @@ describe("cambiarCantidad", () => {
     expect(item.subtotal).toBe(42000);
   });
 
-  it("no baja de uno", () => {
+  it("acepta el vacío mientras se escribe", () => {
+    // Corregir a 1 en cada tecla hace imposible escribir: borrás el 2, se
+    // pone en 1 solo, escribís 3 y queda 13.
+    expect(cambiarCantidad(ITEMS, 0, "")[0].cantidad).toBe("");
+  });
+
+  it("ignora lo que no puede ser una cantidad", () => {
+    expect(cambiarCantidad(ITEMS, 0, -5)[0].cantidad).toBe(2);
+    expect(cambiarCantidad(ITEMS, 0, "tres")[0].cantidad).toBe(2);
+  });
+
+  it("al salir del campo, el vacío y el cero vuelven a uno", () => {
     // Cero renglones de algo no es un renglón: para eso está eliminar.
-    expect(cambiarCantidad(ITEMS, 0, 0)[0].cantidad).toBe(1);
-    expect(cambiarCantidad(ITEMS, 0, -5)[0].cantidad).toBe(1);
+    const vacio = cambiarCantidad(ITEMS, 0, "");
+    expect(normalizarCantidad(vacio, 0)[0].cantidad).toBe(1);
+    expect(normalizarCantidad(cambiarCantidad(ITEMS, 0, 0), 0)[0].cantidad).toBe(
+      1,
+    );
   });
 
   it("no toca el array original", () => {

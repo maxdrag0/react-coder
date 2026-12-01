@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import TablaPedidos from "@/pages/Admin/TablaPedidos";
 
 /*
@@ -44,13 +45,13 @@ const PEDIDO = {
 
 const montar = (pedido, { productos = CATALOGO, recargo = 40 } = {}) =>
   render(
-    <TablaPedidos
-      pedidos={[pedido]}
-      productos={productos}
-      recargo={recargo}
-      onEstado={vi.fn()}
-      onNota={vi.fn()}
-    />,
+    <MemoryRouter>
+      <TablaPedidos
+        pedidos={[pedido]}
+        productos={productos}
+        recargo={recargo}
+      />
+    </MemoryRouter>,
   );
 
 describe("TablaPedidos: un presupuesto", () => {

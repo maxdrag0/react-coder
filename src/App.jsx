@@ -11,6 +11,7 @@ import Login from "./pages/Auth/Login";
 import Register from "./pages/Auth/Register";
 import Profile from "./pages/Profile/Profile";
 import AdminDashboard from "./pages/Admin/AdminDashboard";
+import GestionarPedido from "./pages/Admin/GestionarPedido";
 import ProtectedRoute from "@/components/ProtectedRoute/ProtectedRoute";
 import BottomNav from "@/components/BottomNav/BottomNav";
 import Footer from "@/components/Footer/Footer";
@@ -40,6 +41,9 @@ function App() {
 
           <Route element={<ProtectedRoute requireAdmin />}>
             <Route path="/admin" element={<AdminDashboard />} />
+            {/* El pedido va en la URL: recargar la pantalla o guardar el
+                link tienen que seguir funcionando. */}
+            <Route path="/admin/pedido/:id" element={<GestionarPedido />} />
           </Route>
 
           <Route path="/*" element={<NotFound />} />

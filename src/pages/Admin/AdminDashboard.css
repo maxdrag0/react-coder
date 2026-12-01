@@ -779,3 +779,43 @@
 .admin-precio-hoy {
   color: var(--text-suave);
 }
+
+/*
+  El estado del pedido, de solo lectura en la tabla. Se edita en Gestionar:
+  antes cada fila traia un select y un textarea —dos controles por pedido—
+  que en celular convertian cada tarjeta en un formulario.
+*/
+.admin-sello {
+  display: inline-block;
+  padding: 2px var(--e-2);
+  border: 1px solid var(--gold-linea);
+  border-radius: var(--r-pill);
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+
+/* Lo que todavia pide atencion va en dorado; lo cerrado, apagado. */
+.admin-sello-nuevo,
+.admin-sello-contactado,
+.admin-sello-confirmado {
+  color: var(--gold);
+}
+
+.admin-sello-pagado {
+  color: var(--exito);
+}
+
+.admin-sello-entregado,
+.admin-sello-cancelado {
+  color: var(--text-tenue);
+}
+
+.admin-nota-texto {
+  font-size: var(--t-xs);
+  color: var(--text-suave);
+  overflow-wrap: anywhere;
+}
+
+.admin-gestionar {
+  white-space: nowrap;
+}

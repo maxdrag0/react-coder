@@ -60,9 +60,27 @@ const renglonDeProducto = (producto, recargo, modeloId, unidadPreferida) => {
   };
 };
 
-/** Mínimo uno: cero de algo no es un renglón, para eso está eliminar. */
+/*
+  Mientras se escribe se acepta el vacio y el cero.
+
+  Corregir a 1 en cada tecla hace imposible escribir: borrás el 2, el campo
+  se pone en 1 solo, escribis 3 y queda 13. La correccion va al salir del
+  campo, con normalizarCantidad.
+*/
 export const cambiarCantidad = (items, indice, cantidad) => {
-  const n = Number(cantidad);
+  if (cantidad === "" || cantidad === null || cantidad === undefined) {
+    return reemplazar(items, indice, { cantidad: "" });
+  }
+
+  const n = Math.floor(Number(cantidad));
+  if (!Number.isFinite(n) || n < 0) return items.map((i) => ({ ...i }));
+
+  return reemplazar(items, indice, { cantidad: n });
+};
+
+/** Al salir del campo: vacio o cero vuelven a uno. */
+export const normalizarCantidad = (items, indice) => {
+  const n = Number(items[indice]?.cantidad);
   return reemplazar(items, indice, {
     cantidad: Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1,
   });

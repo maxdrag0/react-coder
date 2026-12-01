@@ -1,17 +1,20 @@
-import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { MessageCircle, SlidersHorizontal } from "lucide-react";
 import { formatearPrecio } from "../../utils/formatearPrecio";
 import { linkDeWhatsapp, mensajeDePedido } from "../../utils/mensajeWhatsapp";
-import { ESTADOS_PEDIDO, estadoDePedido } from "../../constants/estadoPedido";
+import { estadoDePedido, etiquetaDePedido } from "../../constants/estadoPedido";
 import { renglonDe } from "../../constants/renglon";
 import { esPresupuesto, precioDeHoy, estimadoDeHoy } from "./presupuesto";
 
-/**
- * Una fila con estado propio porque la nota se escribe acá y se guarda al
- * salir del campo: un botón de guardar por fila sería un botón por pedido.
- */
-const FilaPedido = ({ pedido, productos, recargo, onEstado, onNota }) => {
-  const [nota, setNota] = useState(pedido.nota ?? "");
+/*
+  Una fila de la tabla es para MIRAR.
+
+  Antes traia un select de estado y un textarea de nota: dos controles por
+  pedido que en celular convertian cada tarjeta en un formulario, y que
+  partian el trabajo en dos lugares. Ahora el estado se lee de un vistazo,
+  la nota se ve, y lo que hay que hacer se hace en Gestionar.
+*/
+const FilaPedido = ({ pedido, productos, recargo }) => {
   const estado = estadoDePedido(pedido);
 
   /*
@@ -39,12 +42,6 @@ const FilaPedido = ({ pedido, productos, recargo, onEstado, onNota }) => {
   const envio = [pedido.envio?.direccion, pedido.envio?.ciudad]
     .filter(Boolean)
     .join(", ");
-
-  // Solo escribe si cambió: salir del campo sin tocarlo no tiene que
-  // generar una escritura en Firestore.
-  const guardarNota = () => {
-    if ((pedido.nota ?? "") !== nota) onNota(pedido.id, nota);
-  };
 
   return (
     <tr className={`admin-pedido-${estado}`}>
@@ -133,30 +130,27 @@ const FilaPedido = ({ pedido, productos, recargo, onEstado, onNota }) => {
       </td>
 
       <td data-etiqueta="Estado">
-        <select
-          className="admin-estado-select"
-          value={estado}
-          onChange={(e) => onEstado(pedido.id, e.target.value)}
-          aria-label={`Estado del pedido ${pedido.id}`}
-        >
-          {ESTADOS_PEDIDO.map((e) => (
-            <option key={e.clave} value={e.clave}>
-              {e.etiqueta}
-            </option>
-          ))}
-        </select>
+        <span className={`admin-sello admin-sello-${estado}`}>
+          {etiquetaDePedido(estado)}
+        </span>
       </td>
 
       <td data-etiqueta="Nota">
-        <textarea
-          className="admin-nota"
-          rows={2}
-          placeholder="Llamar después de las 18..."
-          value={nota}
-          onChange={(e) => setNota(e.target.value)}
-          onBlur={guardarNota}
-          aria-label={`Nota del pedido ${pedido.id}`}
-        />
+        {pedido.nota ? (
+          <span className="admin-nota-texto">{pedido.nota}</span>
+        ) : (
+          <em className="admin-sin-telefono">—</em>
+        )}
+      </td>
+
+      <td data-etiqueta="Gestionar">
+        <Link
+          to={`/admin/pedido/${pedido.id}`}
+          className="boton boton-secundario admin-gestionar"
+        >
+          <SlidersHorizontal size={16} />
+          Gestionar
+        </Link>
       </td>
     </tr>
   );
@@ -167,13 +161,7 @@ const FilaPedido = ({ pedido, productos, recargo, onEstado, onNota }) => {
  * @param {number} recargo el porcentaje vigente: el precio que se cobra es
  *   el de lista mas el margen, y es el que sirve para presupuestar
  */
-const TablaPedidos = ({
-  pedidos,
-  productos,
-  recargo = 0,
-  onEstado,
-  onNota,
-}) => (
+const TablaPedidos = ({ pedidos, productos, recargo = 0 }) => (
   <table className="admin-table">
     <thead>
       <tr>
@@ -184,6 +172,7 @@ const TablaPedidos = ({
         <th>Items</th>
         <th>Estado</th>
         <th>Nota</th>
+        <th>Gestionar</th>
       </tr>
     </thead>
     <tbody>
@@ -193,13 +182,11 @@ const TablaPedidos = ({
           pedido={pedido}
           productos={productos}
           recargo={recargo}
-          onEstado={onEstado}
-          onNota={onNota}
         />
       ))}
       {pedidos.length === 0 && (
         <tr>
-          <td colSpan="7" className="empty-state">
+          <td colSpan="8" className="empty-state">
             No hay pedidos registrados.
           </td>
         </tr>

@@ -1,6 +1,7 @@
 import {
   collection,
   getDocs,
+  getDoc,
   query,
   orderBy,
   where,
@@ -37,6 +38,25 @@ export const obtenerTodasLasCompras = async () => {
  * el pedido (buyer, items, total, date) queda intacto. Eso importa: un
  * pedido es un registro de lo que se acordo y no se reescribe.
  */
+/**
+ * Un pedido por su id, para la pantalla de gestionarlo.
+ *
+ * Va por id y no filtrando la lista entera: esa pantalla se abre con el
+ * pedido en la URL, asi que recargarla o compartir el link tiene que
+ * funcionar sin pasar por el listado.
+ *
+ * @returns {Promise<object|null>} null si no existe
+ */
+export const obtenerCompraPorId = async (id) => {
+  try {
+    const snap = await getDoc(doc(db, "compras", id));
+    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  } catch (error) {
+    console.error("Error al leer la compra:", error);
+    throw error;
+  }
+};
+
 export const actualizarCompra = async (id, campos) => {
   try {
     await updateDoc(doc(db, "compras", id), campos);

@@ -1,0 +1,154 @@
+/*
+  La pantalla de gestionar un pedido. Reusa .admin-table y .admin-products
+  del panel: es la misma tabla con otras columnas, y darle un estilo propio
+  haría que un retoque en el panel dejara esta atrás.
+*/
+.gestion {
+  display: grid;
+  gap: var(--e-5);
+  padding-block: var(--e-5) var(--e-8);
+}
+
+.gestion-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  flex-wrap: wrap;
+}
+
+.gestion-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-3);
+  flex-wrap: wrap;
+}
+
+.gestion-titulo h2 {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+
+/* El estado va arriba a la derecha: es lo que más se toca y lo primero que
+   se mira al abrir. */
+.gestion-estado {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin-left: auto;
+  font-size: var(--t-sm);
+  color: var(--text-suave);
+}
+
+.gestion-cliente {
+  display: grid;
+  gap: 2px;
+  padding: var(--e-4);
+  background: var(--surface);
+  border: 1px solid var(--gold-linea);
+  border-radius: var(--r-card);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+
+.gestion-select,
+.gestion-numero {
+  min-height: 36px;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--e-2);
+  border: 1px solid var(--gold-linea);
+  border-radius: var(--r-control);
+  background: var(--surface-alto);
+  color: var(--text);
+  font-size: var(--t-sm);
+  font-family: var(--fuente);
+}
+
+/* Los tres selectores del renglón —producto, modelo, forma de venta— uno
+   abajo del otro: en una celda de tabla, en fila no entran. */
+.gestion-tabla td > .gestion-select {
+  display: block;
+  width: 100%;
+  margin-bottom: var(--e-2);
+}
+
+.gestion-numero {
+  width: 7rem;
+}
+
+.gestion-sin-costo {
+  color: var(--text-tenue);
+}
+
+.gestion-agregar {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  flex-wrap: wrap;
+}
+
+.gestion-agregar label {
+  font-size: var(--t-sm);
+  color: var(--text-suave);
+}
+
+/*
+  Las tres cuentas. La diferencia es el dato por el que existe esta
+  pantalla, así que es la que pesa.
+*/
+.gestion-cuenta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--e-4);
+  padding: var(--e-4);
+  background: var(--surface);
+  border: 1px solid var(--gold-linea);
+  border-radius: var(--r-card);
+}
+
+.gestion-cuenta > div {
+  display: grid;
+  gap: 2px;
+}
+
+.gestion-cuenta span {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tenue);
+}
+
+.gestion-cuenta strong {
+  font-size: var(--t-md);
+}
+
+.gestion-diferencia strong {
+  color: var(--gold);
+}
+
+.gestion-diferencia small {
+  font-size: var(--t-sm);
+  color: var(--text-suave);
+}
+
+.gestion-incompleto {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--danger);
+}
+
+.gestion-acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.gestion-notas {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.gestion-notas label {
+  font-size: var(--t-sm);
+  font-weight: 500;
+}

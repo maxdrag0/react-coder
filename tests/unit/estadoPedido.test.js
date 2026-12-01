@@ -3,6 +3,7 @@ import {
   ESTADOS_PEDIDO,
   NUEVO,
   CONTACTADO,
+  CONFIRMADO,
   PAGADO,
   ENTREGADO,
   CANCELADO,
@@ -36,6 +37,7 @@ describe("ESTADOS_PEDIDO", () => {
     expect(ESTADOS_PEDIDO.map((e) => e.clave)).toEqual([
       NUEVO,
       CONTACTADO,
+      CONFIRMADO,
       PAGADO,
       ENTREGADO,
       CANCELADO,
@@ -77,5 +79,31 @@ describe("estaAbierto", () => {
 
   it("un pedido sin estado está abierto: es lo que acaba de entrar", () => {
     expect(estaAbierto({})).toBe(true);
+  });
+});
+
+/*
+  CONFIRMADO: el pedido ya se habló con el cliente y se acordó qué lleva,
+  pero todavía no pagó. Va entre contactado y pagado porque es el paso que
+  falta: en la práctica es "ya está cerrado el qué, falta el cuánto".
+*/
+describe("el estado confirmado", () => {
+  it("existe entre contactado y pagado", () => {
+    const claves = ESTADOS_PEDIDO.map((e) => e.clave);
+    expect(claves).toContain(CONFIRMADO);
+    expect(claves.indexOf(CONFIRMADO)).toBeGreaterThan(
+      claves.indexOf(CONTACTADO),
+    );
+    expect(claves.indexOf(CONFIRMADO)).toBeLessThan(claves.indexOf(PAGADO));
+  });
+
+  it("se llama Confirmado", () => {
+    expect(etiquetaDePedido(CONFIRMADO)).toBe("Confirmado");
+  });
+
+  it("sigue contando como abierto: todavía te deben plata", () => {
+    // Si contara como cerrado desapareceria del filtro "Abiertos", que es
+    // donde se mira que falta hacer.
+    expect(estaAbierto({ estado: CONFIRMADO })).toBe(true);
   });
 });

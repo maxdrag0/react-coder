@@ -1,0 +1,108 @@
+import { unidadesDisponibles, precioDe } from "@/constants/unidades";
+import { precioConRecargo } from "@/constants/recargo";
+import { modelosDe, modeloPorId } from "@/constants/modelos";
+
+/*
+  Editar los renglones de un pedido que ya entró.
+
+  Funciones puras sobre el array: devuelven uno nuevo y no tocan el
+  original, así la pantalla puede comparar y saber si hay cambios sin
+  guardar. Sin eso, el botón de guardar no puede saber si tiene algo que
+  hacer y hay que escribir en Firestore por las dudas.
+
+  El renglón editado conserva la forma que ya tenía el pedido —codigo,
+  nombre, unidad, modelo, cantidad, precioUnidad, subtotal— porque es la que
+  lee el panel, el Excel, el mensaje de WhatsApp y "Mis pedidos" del
+  cliente.
+*/
+
+const conSubtotal = (item) => ({
+  ...item,
+  subtotal: (item.precioUnidad ?? 0) * (item.cantidad ?? 0),
+});
+
+const reemplazar = (items, indice, cambios) =>
+  items.map((item, i) =>
+    i === indice ? conSubtotal({ ...item, ...cambios }) : item,
+  );
+
+/** La forma de venta del renglón si el producto la tiene; si no, la primera. */
+const unidadPara = (producto, modeloId, preferida) => {
+  const disponibles = unidadesDisponibles(producto, modeloId);
+  if (disponibles.some((u) => u.clave === preferida)) return preferida;
+  return disponibles[0]?.clave ?? preferida;
+};
+
+/*
+  El precio de HOY con el recargo: es lo que se cobraria si ese producto se
+  vendiera ahora. Al cambiar o agregar un renglon no hay un precio anterior
+  que respetar, asi que se arranca del actual y despues se puede pisar a
+  mano.
+*/
+const precioDeHoy = (producto, unidad, modeloId, recargo) => {
+  const lista = precioDe(producto, unidad, modeloId ?? null);
+  return lista === null ? 0 : precioConRecargo(lista, recargo);
+};
+
+const renglonDeProducto = (producto, recargo, modeloId, unidadPreferida) => {
+  const modelos = modelosDe(producto);
+  const id = modeloId ?? (modelos.length > 0 ? modelos[0].id : null);
+  const modelo = modeloPorId(producto, id);
+  const unidad = unidadPara(producto, id, unidadPreferida);
+
+  return {
+    codigo: producto.codigo,
+    nombre: producto.nombre ?? producto.name ?? "",
+    unidad,
+    modelo: modelo?.id ?? null,
+    modeloEtiqueta: modelo?.etiqueta ?? null,
+    precioUnidad: precioDeHoy(producto, unidad, id, recargo),
+  };
+};
+
+/** Mínimo uno: cero de algo no es un renglón, para eso está eliminar. */
+export const cambiarCantidad = (items, indice, cantidad) => {
+  const n = Number(cantidad);
+  return reemplazar(items, indice, {
+    cantidad: Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1,
+  });
+};
+
+/**
+ * El precio escrito a mano. Acepta el cero —puede ser un regalo— pero no un
+ * negativo ni algo que no sea número: eso deja el precio como estaba.
+ */
+export const cambiarPrecio = (items, indice, precio) => {
+  const n = Number(precio);
+  if (!Number.isFinite(n) || n < 0) return items.map((i) => ({ ...i }));
+  return reemplazar(items, indice, { precioUnidad: n });
+};
+
+/** Cambia el producto del renglón, manteniendo la cantidad. */
+export const cambiarProducto = (items, indice, producto, recargo, modeloId) =>
+  reemplazar(
+    items,
+    indice,
+    renglonDeProducto(producto, recargo, modeloId, items[indice]?.unidad),
+  );
+
+/** Suma un renglón nuevo, con cantidad uno. */
+export const agregarRenglon = (items, producto, recargo, modeloId) => [
+  ...items.map((i) => ({ ...i })),
+  conSubtotal({
+    ...renglonDeProducto(producto, recargo, modeloId, "unitario"),
+    cantidad: 1,
+  }),
+];
+
+/**
+ * Saca un renglón, salvo que sea el último: un pedido sin productos no es un
+ * pedido. Para eso está el estado Cancelado.
+ */
+export const quitarRenglon = (items, indice) =>
+  items.length <= 1
+    ? items.map((i) => ({ ...i }))
+    : items.filter((_, i) => i !== indice);
+
+export const totalDe = (items = []) =>
+  items.reduce((acc, i) => acc + (i.subtotal ?? 0), 0);

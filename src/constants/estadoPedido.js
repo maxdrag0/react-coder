@@ -10,6 +10,12 @@
 
 export const NUEVO = "nuevo";
 export const CONTACTADO = "contactado";
+/*
+  Ya se hablo con el cliente y se acordo QUE lleva, pero todavia no pago.
+  Es el paso que faltaba entre "lo llame" y "me pago": en la practica, el
+  pedido quedo cerrado en contenido y abierto en plata.
+*/
+export const CONFIRMADO = "confirmado";
 export const PAGADO = "pagado";
 export const ENTREGADO = "entregado";
 export const CANCELADO = "cancelado";
@@ -17,6 +23,7 @@ export const CANCELADO = "cancelado";
 export const ESTADOS_PEDIDO = [
   { clave: NUEVO, etiqueta: "Nuevo" },
   { clave: CONTACTADO, etiqueta: "Contactado" },
+  { clave: CONFIRMADO, etiqueta: "Confirmado" },
   { clave: PAGADO, etiqueta: "Pagado" },
   { clave: ENTREGADO, etiqueta: "Entregado" },
   { clave: CANCELADO, etiqueta: "Cancelado" },

@@ -51,7 +51,13 @@ export const mensajeDePedido = (pedido) => {
   const nombre = primerNombre(pedido?.buyer?.name);
   const fecha = fechaCorta(pedido?.date);
   const lista = listaDe(pedido?.items);
-  const total = formatearPrecio(pedido?.total);
+  /*
+    Un presupuesto entro sin precios: no hay total que poner, y hablar de
+    uno seria prometer un numero que todavia no existe. Lo que se ofrece es
+    pasarlos.
+  */
+  const presupuesto = pedido?.presupuesto === true;
+  const total = presupuesto ? null : formatearPrecio(pedido?.total);
 
   /*
     Cada renglón se arma solo si hay con qué, y los vacíos se descartan: un
@@ -60,14 +66,18 @@ export const mensajeDePedido = (pedido) => {
   */
   const encabezado = [
     nombre ? `Hola ${nombre}!` : "Hola!",
-    `Te escribo por tu pedido de pirotecnia${fecha ? ` del ${fecha}` : ""}`,
+    `Te escribo por tu ${presupuesto ? "presupuesto" : "pedido"} de pirotecnia${
+      fecha ? ` del ${fecha}` : ""
+    }`,
   ].join(" ");
 
   return [
     lista.length > 0 ? `${encabezado}:` : `${encabezado}.`,
     ...lista,
     total ? `Total ${total}` : null,
-    "¿Coordinamos el pago y el envío?",
+    presupuesto
+      ? "Te paso los precios y coordinamos el envío."
+      : "¿Coordinamos el pago y el envío?",
   ]
     .filter(Boolean)
     .join(SALTO);

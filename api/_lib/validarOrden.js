@@ -31,7 +31,20 @@ const identidad = (item) => ({
   unidad: item.unidad,
 });
 
-export const validarOrden = (items, productosPorCodigo) => {
+/**
+ * @param {Array} items los renglones que mando el navegador
+ * @param {Map} productosPorCodigo el catalogo, ya con el recargo aplicado
+ * @param {{cotizar?: boolean}} [opciones] cotizar en false es el modo
+ *   presupuesto: valida lo mismo pero no mira el precio que vio el cliente
+ *   ni escribe importes. El carrito vive en el navegador y guarda los
+ *   precios que se vieron; uno de la semana pasada no tiene que reconciliar
+ *   nada, porque no hay precio vigente contra el cual comparar.
+ */
+export const validarOrden = (
+  items,
+  productosPorCodigo,
+  { cotizar = true } = {},
+) => {
   const problemas = [];
   const renglones = [];
 
@@ -67,7 +80,7 @@ export const validarOrden = (items, productosPorCodigo) => {
       continue;
     }
 
-    if (precio !== item.precioVisto) {
+    if (cotizar && precio !== item.precioVisto) {
       problemas.push({
         ...identidad(item),
         nombre,
@@ -78,6 +91,11 @@ export const validarOrden = (items, productosPorCodigo) => {
       continue;
     }
 
+    /*
+      Sin cotizar, el renglon no lleva importes: ni cero ni null, ausentes.
+      Un precio en cero se leeria como "sale cero" en el panel y en el
+      Excel; sin la clave, lo que se ve es que todavia no hay precio.
+    */
     renglones.push({
       codigo: item.codigo,
       nombre,
@@ -85,9 +103,10 @@ export const validarOrden = (items, productosPorCodigo) => {
       modelo: modelo?.id ?? null,
       modeloEtiqueta: modelo?.etiqueta ?? null,
       cantidad: item.cantidad,
-      precioUnidad: precio,
       unidadesPorPaquete: unidadesQueTrae(producto, item.unidad, item.modelo),
-      subtotal: precio * item.cantidad,
+      ...(cotizar
+        ? { precioUnidad: precio, subtotal: precio * item.cantidad }
+        : {}),
     });
   }
 
@@ -97,6 +116,7 @@ export const validarOrden = (items, productosPorCodigo) => {
   return {
     problemas,
     renglones,
-    total: renglones.reduce((acc, r) => acc + r.subtotal, 0),
+    // null y no cero: cero es un pedido que sale cero.
+    total: cotizar ? renglones.reduce((acc, r) => acc + r.subtotal, 0) : null,
   };
 };

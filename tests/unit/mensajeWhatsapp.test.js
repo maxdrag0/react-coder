@@ -121,3 +121,35 @@ describe("linkDeWhatsapp", () => {
     expect(linkDeWhatsapp("1234", "Hola")).toBeNull();
   });
 });
+
+/*
+  Un presupuesto todavía no tiene precios: el mensaje no puede llevar
+  importes ni hablar de un total que no existe.
+*/
+describe("mensajeDePedido: un presupuesto", () => {
+  const PRESUPUESTO = {
+    ...PEDIDO,
+    presupuesto: true,
+    total: null,
+    items: [{ cantidad: 2, nombre: "Torta 100 tiros", unidad: "unitario" }],
+  };
+
+  it("no lleva ningún importe", () => {
+    const mensaje = mensajeDePedido(PRESUPUESTO);
+    expect(mensaje).not.toMatch(/\$/);
+    expect(mensaje).not.toMatch(/total/i);
+  });
+
+  it("dice que es un presupuesto", () => {
+    expect(mensajeDePedido(PRESUPUESTO)).toMatch(/presupuesto/i);
+  });
+
+  it("igual lista lo que pidieron", () => {
+    // Es lo que hay que cotizar: tiene que estar a la vista de los dos.
+    expect(renglones(PRESUPUESTO)).toContain("- 2x Torta 100 tiros (Unidad)");
+  });
+
+  it("propone el paso siguiente", () => {
+    expect(mensajeDePedido(PRESUPUESTO)).toMatch(/precios/i);
+  });
+});

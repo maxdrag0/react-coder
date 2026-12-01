@@ -9,6 +9,7 @@ import {
   conRecargo,
   recargoValido,
 } from "../src/constants/recargo.js";
+import { sinPreciosValido } from "../src/constants/modoPrecios.js";
 import { idDeCodigo } from "../src/constants/codigoProducto.js";
 
 /*
@@ -204,6 +205,19 @@ export default async function handler(req, res) {
       ? recargoValido(config.data()?.recargo)
       : SIN_RECARGO;
 
+    /*
+      El modo presupuesto. Sin documento de configuracion hay precios: es
+      una tienda que nunca toco el interruptor.
+
+      Se decide ACA y no en el navegador porque el carrito vive en
+      localStorage con los precios que se vieron: alguien que vuelve al dia
+      siguiente los manda tal cual. Si el servidor les hiciera caso,
+      cotizaria con numeros que el dueno ya apago.
+    */
+    const sinPrecios = config?.exists
+      ? sinPreciosValido(config.data()?.sinPrecios)
+      : false;
+
     const porCodigo = new Map();
     for (const d of docs) {
       if (d.exists) {
@@ -212,7 +226,9 @@ export default async function handler(req, res) {
     }
 
     // 5. Validacion y cotizacion.
-    const { problemas, renglones, total } = validarOrden(items, porCodigo);
+    const { problemas, renglones, total } = validarOrden(items, porCodigo, {
+      cotizar: !sinPrecios,
+    });
     if (problemas.length > 0) return res.status(409).json({ problemas });
 
     // 6. La orden.
@@ -224,7 +240,15 @@ export default async function handler(req, res) {
         telefono: telefonoFinal,
       },
       items: renglones,
+      // En un presupuesto viaja null: todavia no hay precio.
       total,
+      /*
+        Queda guardado en el PEDIDO y no se deduce de la config: el
+        interruptor se prende y se apaga, y un pedido que entro sin precios
+        tiene que seguir diciendo que entro sin precios aunque despues se
+        vuelvan a mostrar.
+      */
+      presupuesto: sinPrecios,
       /*
         El envio va DENTRO del pedido y no solo en el perfil: si alguien se
         muda, los pedidos viejos tienen que seguir diciendo adonde se

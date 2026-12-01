@@ -124,3 +124,30 @@ describe("el boton del panel baja lo que esta filtrado", () => {
     expect(panel).not.toMatch(/descargarPedidos\(\s*pedidos\s*[,)]/);
   });
 });
+
+describe("exportarPedidos: los presupuestos", () => {
+  const PRESUPUESTO = {
+    ...PEDIDO,
+    id: "ORD-9",
+    presupuesto: true,
+    total: null,
+    items: [{ cantidad: 2, nombre: "Torta 100 tiros", unidad: "unitario" }],
+  };
+
+  it("deja el total vacío, sin inventar un cero", () => {
+    // Un cero se leería como "este pedido sale cero".
+    const fila = aCsv([PRESUPUESTO]).trim().split("\n")[1];
+    expect(fila).not.toContain(";0;");
+  });
+
+  it("dice que es un presupuesto, para poder filtrarlos en Excel", () => {
+    // Sin esto, un presupuesto y un pedido viejo sin total se ven igual.
+    const csv = aCsv([PRESUPUESTO]);
+    expect(csv.split("\n")[0]).toContain("Tipo");
+    expect(csv.split("\n")[1]).toContain("Presupuesto");
+  });
+
+  it("un pedido normal dice Pedido", () => {
+    expect(aCsv([PEDIDO]).split("\n")[1]).toContain("Pedido");
+  });
+});

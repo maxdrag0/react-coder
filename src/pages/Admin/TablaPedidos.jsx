@@ -4,14 +4,26 @@ import { formatearPrecio } from "../../utils/formatearPrecio";
 import { linkDeWhatsapp, mensajeDePedido } from "../../utils/mensajeWhatsapp";
 import { ESTADOS_PEDIDO, estadoDePedido } from "../../constants/estadoPedido";
 import { renglonDe } from "../../constants/renglon";
+import { esPresupuesto, precioDeHoy, estimadoDeHoy } from "./presupuesto";
 
 /**
  * Una fila con estado propio porque la nota se escribe acá y se guarda al
  * salir del campo: un botón de guardar por fila sería un botón por pedido.
  */
-const FilaPedido = ({ pedido, onEstado, onNota }) => {
+const FilaPedido = ({ pedido, productos, recargo, onEstado, onNota }) => {
   const [nota, setNota] = useState(pedido.nota ?? "");
   const estado = estadoDePedido(pedido);
+
+  /*
+    Un presupuesto entro SIN precios, asi que se cotiza con los de hoy: el
+    flujo real es actualizar la lista del proveedor y recien despues
+    contactar. Un pedido normal, en cambio, conserva el suyo: recalcularlo
+    cambiaria lo que ya se acordo con el cliente.
+  */
+  const aCotizar = esPresupuesto(pedido);
+  const estimado = aCotizar
+    ? estimadoDeHoy(pedido, productos ?? [], recargo)
+    : null;
   const telefono = pedido.buyer?.telefono;
   /*
     El chat abre con el mensaje del pedido ya escrito: escribir "hola, te
@@ -79,13 +91,44 @@ const FilaPedido = ({ pedido, onEstado, onNota }) => {
         </div>
       </td>
 
-      <td data-etiqueta="Total">{formatearPrecio(pedido.total) ?? "—"}</td>
+      <td data-etiqueta="Total">
+        {aCotizar ? (
+          <div className="admin-estimado">
+            <span className="admin-sello-presupuesto">Presupuesto</span>
+            <strong>{formatearPrecio(estimado.total) ?? "—"}</strong>
+            <small>con los precios de hoy</small>
+            {!estimado.completo && (
+              <small className="admin-estimado-falta">
+                Falta cotizar algún renglón: el producto ya no está en el
+                catálogo.
+              </small>
+            )}
+          </div>
+        ) : (
+          (formatearPrecio(pedido.total) ?? "—")
+        )}
+      </td>
 
       <td data-etiqueta="Items">
         <ul className="admin-items-pedido">
-          {pedido.items?.map((item, i) => (
-            <li key={i}>{renglonDe(item)}</li>
-          ))}
+          {pedido.items?.map((item, i) => {
+            // En un presupuesto, al lado de cada renglon va lo que sale HOY.
+            const hoy = aCotizar
+              ? precioDeHoy(item, productos ?? [], recargo)
+              : null;
+
+            return (
+              <li key={i}>
+                {renglonDe(item)}
+                {aCotizar && (
+                  <span className="admin-precio-hoy">
+                    {" "}
+                    {formatearPrecio(hoy) ?? "sin precio"}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </td>
 
@@ -119,7 +162,18 @@ const FilaPedido = ({ pedido, onEstado, onNota }) => {
   );
 };
 
-const TablaPedidos = ({ pedidos, onEstado, onNota }) => (
+/**
+ * @param {Array} productos el catalogo de HOY, para cotizar presupuestos
+ * @param {number} recargo el porcentaje vigente: el precio que se cobra es
+ *   el de lista mas el margen, y es el que sirve para presupuestar
+ */
+const TablaPedidos = ({
+  pedidos,
+  productos,
+  recargo = 0,
+  onEstado,
+  onNota,
+}) => (
   <table className="admin-table">
     <thead>
       <tr>
@@ -137,6 +191,8 @@ const TablaPedidos = ({ pedidos, onEstado, onNota }) => (
         <FilaPedido
           key={pedido.id}
           pedido={pedido}
+          productos={productos}
+          recargo={recargo}
           onEstado={onEstado}
           onNota={onNota}
         />

@@ -745,3 +745,37 @@
   font-size: var(--t-xs);
   color: var(--gold);
 }
+
+/*
+  Un presupuesto en la lista de pedidos. Entro sin precios, asi que lo que
+  se muestra es lo que sale HOY: el flujo es actualizar la lista del
+  proveedor y recien despues contactar.
+*/
+.admin-estimado {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-sello-presupuesto {
+  justify-self: start;
+  padding: 2px var(--e-2);
+  border: 1px solid var(--gold-linea);
+  border-radius: var(--r-pill);
+  font-size: var(--t-xs);
+  color: var(--gold);
+}
+
+.admin-estimado small {
+  font-size: var(--t-xs);
+  color: var(--text-tenue);
+}
+
+.admin-estimado-falta {
+  color: var(--danger);
+}
+
+/* El precio de hoy al lado del renglon, mas apagado que el renglon mismo:
+   el dato principal es QUE pidieron. */
+.admin-precio-hoy {
+  color: var(--text-suave);
+}

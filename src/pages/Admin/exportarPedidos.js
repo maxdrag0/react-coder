@@ -25,6 +25,7 @@ import { renglonDe } from "@/constants/renglon";
 const COLUMNAS = [
   "N° de orden",
   "Fecha",
+  "Tipo",
   "Estado",
   "Cliente",
   "Email",
@@ -61,6 +62,11 @@ const filaDe = (pedido) =>
   [
     pedido.id,
     fechaDe(pedido.date),
+    /*
+      Un presupuesto y un pedido viejo sin total se ven igual en la planilla
+      si no se dice cual es cual. Con la columna se pueden filtrar.
+    */
+    pedido.presupuesto === true ? "Presupuesto" : "Pedido",
     etiquetaDePedido(estadoDePedido(pedido)),
     pedido.buyer?.name,
     pedido.buyer?.email,

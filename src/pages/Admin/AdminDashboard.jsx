@@ -26,6 +26,7 @@ import {
   uploadFiles,
 } from "../../services/firebase/storageFirebase";
 import { invalidarCatalogo } from "../../services/firebase/cacheCatalogo";
+import { obtenerConfigPrecios } from "../../services/firebase/configFirebase";
 import { estaAbierto } from "../../constants/estadoPedido";
 import {
   aFormulario,
@@ -74,6 +75,12 @@ const AdminDashboard = () => {
   const [pedidos, setPedidos] = useState([]);
   const [mensajes, setMensajes] = useState([]);
   const [cargando, setCargando] = useState(true);
+  /*
+    El recargo vigente, para cotizar presupuestos. El panel ve los precios
+    de LISTA —son los que edita— y lo que se cobra es lista mas margen, asi
+    que para presupuestar hace falta el porcentaje.
+  */
+  const [recargo, setRecargo] = useState(0);
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
 
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -101,12 +108,14 @@ const AdminDashboard = () => {
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
-      const [prods, compras, msgs] = await Promise.all([
+      const [prods, compras, msgs, config] = await Promise.all([
         obtenerProductos(null, null, 500),
         obtenerTodasLasCompras(),
         obtenerMensajes(),
+        obtenerConfigPrecios(),
       ]);
       setProductos(prods.items);
+      setRecargo(config.recargo);
       setPedidos(compras);
       setMensajes(msgs);
     } catch (error) {
@@ -633,6 +642,8 @@ const AdminDashboard = () => {
           <div className="admin-products">
             <TablaPedidos
               pedidos={pedidosFiltrados}
+              productos={productos}
+              recargo={recargo}
               onEstado={cambiarEstadoPedido}
               onNota={guardarNotaPedido}
             />

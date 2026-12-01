@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import {
   leerConfigPrecios,
-  guardarRecargo,
+  guardarMargen,
 } from "../../services/firebase/configFirebase";
+import { actualizarProducto } from "../../services/firebase/productosFirebase";
+import { invalidarCatalogo } from "../../services/firebase/cacheCatalogo";
+import { recalculoDe, sinCosto } from "./recalcularPrecios";
 import { precioConRecargo, recargoValido } from "../../constants/recargo";
 import { formatearPrecio } from "../../utils/formatearPrecio";
 import "./RecargoEditor.css";
@@ -22,11 +25,17 @@ import "./RecargoEditor.css";
 
 const EJEMPLOS = [1000, 5000, 10000];
 
-function RecargoEditor() {
+/**
+ * @param {Map} costos los costos de hoy
+ * @param {Array} publicados el catalogo publicado de hoy
+ * @param {() => void} onAplicado para que el panel recargue lo que muestra
+ */
+function RecargoEditor({ costos, publicados = [], onAplicado }) {
   const [valor, setValor] = useState("");
   const [guardado, setGuardado] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [estado, setEstado] = useState(null);
+  const [aplicando, setAplicando] = useState(false);
 
   useEffect(() => {
     leerConfigPrecios()
@@ -44,15 +53,53 @@ function RecargoEditor() {
   const pendiente = recargoValido(valor);
   const hayCambio = guardado !== null && pendiente !== guardado;
 
+  /*
+    Guardar el porcentaje YA NO ALCANZA.
+
+    El precio publicado esta calculado de antemano: tiene que estarlo, o el
+    margen viajaria al navegador del cliente y con el precio final a la
+    vista revelaria el costo. Asi que cambiar el porcentaje es recorrer el
+    catalogo y volver a escribir cada precio.
+
+    Se escribe primero el margen y despues los productos. Si fallara a
+    mitad, el margen guardado es el nuevo y algunos precios quedaron
+    viejos: volver a apretar el boton los termina. Al reves —productos
+    primero— un corte dejaria precios nuevos con un margen viejo guardado,
+    y la proxima edicion los recalcularia sobre una base equivocada.
+  */
+  const cambios = recalculoDe(costos, publicados, pendiente);
+  const faltanCosto = sinCosto(costos, publicados);
+
   const alGuardar = async () => {
     setEstado(null);
+    setAplicando(true);
     try {
-      const r = await guardarRecargo(valor);
+      const r = await guardarMargen(valor);
+
+      for (const cambio of cambios) {
+        await actualizarProducto(cambio.codigo, {
+          presentaciones: cambio.presentaciones,
+          ...(cambio.modelos ? { modelos: cambio.modelos } : {}),
+        });
+      }
+
+      invalidarCatalogo();
       setValor(String(r));
       setGuardado(r);
-      setEstado({ tipo: "ok", texto: "Guardado. La tienda ya lo muestra." });
+      setEstado({
+        tipo: "ok",
+        texto: cambios.length
+          ? "Listo: " + cambios.length + " productos con el precio nuevo."
+          : "Guardado.",
+      });
+      onAplicado?.();
     } catch {
-      setEstado({ tipo: "error", texto: "No se pudo guardar." });
+      setEstado({
+        tipo: "error",
+        texto: "No se pudo terminar. Volvé a apretar para completarlo.",
+      });
+    } finally {
+      setAplicando(false);
     }
   };
 
@@ -76,8 +123,8 @@ function RecargoEditor() {
         </div>
         <p className="recargo-ayuda">
           Un solo porcentaje para todos los productos y todas las formas de
-          venta. El catálogo guarda el precio de la lista del proveedor; esto es
-          lo que se le suma antes de mostrarlo.
+          venta. Tus costos quedan guardados aparte, donde el cliente no los
+          puede leer; esto es lo que se les suma para publicar el precio.
         </p>
       </div>
 
@@ -105,10 +152,20 @@ function RecargoEditor() {
           type="button"
           className="boton boton-primario"
           onClick={alGuardar}
-          disabled={!hayCambio}
+          disabled={!hayCambio || aplicando}
         >
-          Guardar recargo
+          {aplicando
+            ? "Aplicando..."
+            : hayCambio && cambios.length
+              ? "Guardar y actualizar " + cambios.length + " precios"
+              : "Guardar recargo"}
         </button>
+        {faltanCosto.length > 0 && (
+          <span className="recargo-estado recargo-estado-error">
+            {faltanCosto.length} producto(s) sin costo guardado: quedan con el
+            precio que tienen. Abrilos y guardalos una vez.
+          </span>
+        )}
         {estado && (
           <span className={`recargo-estado recargo-estado-${estado.tipo}`}>
             {estado.texto}

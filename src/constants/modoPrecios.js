@@ -5,8 +5,10 @@
   gente sigue armando su pedido, pero no ve ningún importe y lo que manda es
   una solicitud de presupuesto. Max actualiza la lista y después contacta.
 
-  Es UN booleano para todo el catálogo, guardado al lado del recargo en
-  `config/precios`. No toca los precios: siguen cargados y el panel los ve.
+  Es UN booleano para todo el catálogo, guardado en `config/tienda`, que es
+  público: la tienda tiene que saberlo antes de que nadie inicie sesión. El
+  margen vive aparte, en `config/margen`, que solo lee el admin. No toca los
+  precios: siguen cargados y el panel los ve.
 
   Dos reglas que se repiten en los dos lados —la tienda y el servidor— y por
   eso viven acá:

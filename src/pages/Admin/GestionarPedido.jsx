@@ -6,7 +6,7 @@ import {
   actualizarCompra,
 } from "@/services/firebase/comprasFirebase";
 import { obtenerProductos } from "@/services/firebase/productosFirebase";
-import { obtenerConfigPrecios } from "@/services/firebase/configFirebase";
+import { obtenerCostos } from "@/services/firebase/costosFirebase";
 import { ESTADOS_PEDIDO, estadoDePedido } from "@/constants/estadoPedido";
 import { formatearPrecio } from "@/utils/formatearPrecio";
 import { costoDe, cuentaDe } from "./cuentaPedido";
@@ -40,8 +40,13 @@ const GestionarPedido = () => {
   const { id } = useParams();
 
   const [pedido, setPedido] = useState(null);
+  /*
+    Dos catalogos: el PUBLICADO dice que paga el cliente, y los COSTOS que
+    sale cada cosa. Viven separados porque el costo no puede ser publico:
+    las reglas de Firestore son por documento, no por campo.
+  */
   const [productos, setProductos] = useState([]);
-  const [recargo, setRecargo] = useState(0);
+  const [costos, setCostos] = useState(new Map());
   const [cargando, setCargando] = useState(true);
 
   const [items, setItems] = useState([]);
@@ -54,16 +59,21 @@ const GestionarPedido = () => {
   useEffect(() => {
     let vigente = true;
 
+    /*
+      El margen NO se lee acá: el precio del catálogo publicado ya es el
+      final y el costo viene de su propia colección. Una lectura menos, y
+      un lugar menos por donde el porcentaje podría salir del panel.
+    */
     Promise.all([
       obtenerCompraPorId(id),
       obtenerProductos(null, null, 500),
-      obtenerConfigPrecios(),
+      obtenerCostos(),
     ])
-      .then(([compra, catalogo, config]) => {
+      .then(([compra, catalogo, costosActuales]) => {
         if (!vigente) return;
         setPedido(compra);
         setProductos(catalogo?.items ?? []);
-        setRecargo(config?.recargo ?? 0);
+        setCostos(costosActuales ?? new Map());
         setItems(compra?.items ?? []);
         setNota(compra?.nota ?? "");
         setEstado(estadoDePedido(compra ?? {}));
@@ -77,8 +87,8 @@ const GestionarPedido = () => {
   }, [id]);
 
   const cuenta = useMemo(
-    () => cuentaDe({ items }, productos, recargo),
-    [items, productos, recargo],
+    () => cuentaDe({ items }, productos, costos),
+    [items, productos, costos],
   );
 
   /*
@@ -207,7 +217,7 @@ const GestionarPedido = () => {
                 item={item}
                 indice={i}
                 productos={productos}
-                costo={costoDe(item, productos)}
+                costo={costoDe(item, costos)}
                 puedeQuitar={items.length > 1}
                 onProducto={(indice, codigo) =>
                   setItems((actual) =>
@@ -215,7 +225,6 @@ const GestionarPedido = () => {
                       actual,
                       indice,
                       productoPorCodigo(codigo) ?? {},
-                      recargo,
                     ),
                   )
                 }
@@ -225,7 +234,6 @@ const GestionarPedido = () => {
                       actual,
                       indice,
                       productoPorCodigo(actual[indice].codigo) ?? {},
-                      recargo,
                       modeloId,
                     ),
                   )
@@ -277,7 +285,7 @@ const GestionarPedido = () => {
           onClick={() => {
             const producto = productoPorCodigo(aAgregar);
             if (producto) {
-              setItems((actual) => agregarRenglon(actual, producto, recargo));
+              setItems((actual) => agregarRenglon(actual, producto));
             }
             setAAgregar("");
           }}

@@ -23,7 +23,13 @@ import {
   uploadFiles,
 } from "../../services/firebase/storageFirebase";
 import { invalidarCatalogo } from "../../services/firebase/cacheCatalogo";
-import { obtenerConfigPrecios } from "../../services/firebase/configFirebase";
+import { obtenerMargen } from "../../services/firebase/configFirebase";
+import {
+  obtenerCostos,
+  guardarCosto,
+  borrarCosto,
+} from "../../services/firebase/costosFirebase";
+import { conCostos, paraGuardar } from "./conCosto";
 import { estaAbierto } from "../../constants/estadoPedido";
 import {
   aFormulario,
@@ -73,11 +79,25 @@ const AdminDashboard = () => {
   const [mensajes, setMensajes] = useState([]);
   const [cargando, setCargando] = useState(true);
   /*
-    El recargo vigente, para cotizar presupuestos. El panel ve los precios
-    de LISTA —son los que edita— y lo que se cobra es lista mas margen, asi
-    que para presupuestar hace falta el porcentaje.
+    EL PANEL TRABAJA CON COSTOS.
+
+    Lo que Max carga es lo que le sale el producto; lo que el cliente paga
+    es eso mas el margen, y esa cuenta se hace AL GUARDAR y no en el
+    navegador de cada visitante: si el navegador pudiera calcularla, podria
+    despejarla al reves y quedarse con el costo.
+
+    Los costos viven en su propia coleccion porque las reglas de Firestore
+    son por documento y no por campo: adentro del producto, que es publico,
+    los leeria cualquiera.
+
+    De aca en adelante, "productos" son los productos CON PRECIO DE COSTO,
+    que es lo que la tabla y el modal tienen que mostrar. Los publicados
+    quedan aparte: los necesita la pantalla de pedidos para saber que paga
+    el cliente.
   */
-  const [recargo, setRecargo] = useState(0);
+  const [margen, setMargen] = useState(0);
+  const [publicados, setPublicados] = useState([]);
+  const [costos, setCostos] = useState(new Map());
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
 
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -105,14 +125,17 @@ const AdminDashboard = () => {
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
-      const [prods, compras, msgs, config] = await Promise.all([
+      const [prods, compras, msgs, margenActual, costos] = await Promise.all([
         obtenerProductos(null, null, 500),
         obtenerTodasLasCompras(),
         obtenerMensajes(),
-        obtenerConfigPrecios(),
+        obtenerMargen(),
+        obtenerCostos(),
       ]);
-      setProductos(prods.items);
-      setRecargo(config.recargo);
+      setPublicados(prods.items);
+      setCostos(costos);
+      setProductos(conCostos(prods.items, costos));
+      setMargen(margenActual);
       setPedidos(compras);
       setMensajes(msgs);
     } catch (error) {
@@ -290,7 +313,19 @@ const AdminDashboard = () => {
         );
       }
 
-      const datos = aFirestore({ ...formulario, fotos, modelos });
+      /*
+        Dos caras del mismo producto: lo que se publica lleva el margen
+        aplicado, y lo que se guarda como costo es lo que Max escribio.
+
+        El costo se escribe PRIMERO. Si fallara la segunda escritura, el
+        producto publicado queda como estaba —con su precio viejo— y el
+        costo nuevo esperando: molesto, pero el cliente nunca ve un precio
+        que no corresponde. Al reves, publicaria un precio sin costo que lo
+        respalde.
+      */
+      const delFormulario = aFirestore({ ...formulario, fotos, modelos });
+      const { publico, costo } = paraGuardar(delFormulario, margen);
+      const datos = publico;
       const codigo = formulario.codigo?.trim();
       const original = formulario.codigoOriginal;
       const cambioElCodigo = editando && codigo !== original;
@@ -320,10 +355,17 @@ const AdminDashboard = () => {
           return;
         }
 
+        await guardarCosto(codigo, costo);
         await renombrarProducto(original, codigo, datos);
+        // El costo viejo queda huerfano: su producto ya no existe.
+        await borrarCosto(original);
       } else if (editando) {
+        await guardarCosto(codigo, costo);
         await actualizarProducto(codigo, datos);
       } else {
+        // El codigo es obligatorio en el formulario, asi que siempre hay
+        // con que guardar el costo.
+        await guardarCosto(codigo, costo);
         await crearProducto(datos, codigo || null);
       }
 
@@ -617,11 +659,9 @@ const AdminDashboard = () => {
           <div className="admin-products">
             {/* La tabla es para mirar: el estado y la nota se editan en
                 Gestionar, que es donde esta todo lo del pedido junto. */}
-            <TablaPedidos
-              pedidos={pedidosFiltrados}
-              productos={productos}
-              recargo={recargo}
-            />
+            {/* Los PUBLICADOS y no los de costo: lo que se cotiza en un
+                presupuesto es lo que va a pagar el cliente. */}
+            <TablaPedidos pedidos={pedidosFiltrados} productos={publicados} />
           </div>
         </>
       )}
@@ -643,7 +683,11 @@ const AdminDashboard = () => {
       {pestana === "precios" && (
         <>
           <ModoPrecios />
-          <RecargoEditor />
+          <RecargoEditor
+            costos={costos}
+            publicados={publicados}
+            onAplicado={cargar}
+          />
         </>
       )}
 

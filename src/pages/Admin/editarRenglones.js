@@ -1,5 +1,4 @@
 import { unidadesDisponibles, precioDe } from "@/constants/unidades";
-import { precioConRecargo } from "@/constants/recargo";
 import { modelosDe, modeloPorId } from "@/constants/modelos";
 
 /*
@@ -34,17 +33,21 @@ const unidadPara = (producto, modeloId, preferida) => {
 };
 
 /*
-  El precio de HOY con el recargo: es lo que se cobraria si ese producto se
+  El precio PUBLICADO de hoy: es lo que se cobraria si ese producto se
   vendiera ahora. Al cambiar o agregar un renglon no hay un precio anterior
   que respetar, asi que se arranca del actual y despues se puede pisar a
   mano.
+
+  El catalogo que llega aca es el publicado, y su precio YA tiene el margen
+  adentro. Antes esta funcion le sumaba el recargo porque el catalogo traia
+  el costo; ahora sumarlo seria cobrarlo dos veces.
 */
-const precioDeHoy = (producto, unidad, modeloId, recargo) => {
-  const lista = precioDe(producto, unidad, modeloId ?? null);
-  return lista === null ? 0 : precioConRecargo(lista, recargo);
+const precioDeHoy = (producto, unidad, modeloId) => {
+  const precio = precioDe(producto, unidad, modeloId ?? null);
+  return precio === null ? 0 : precio;
 };
 
-const renglonDeProducto = (producto, recargo, modeloId, unidadPreferida) => {
+const renglonDeProducto = (producto, modeloId, unidadPreferida) => {
   const modelos = modelosDe(producto);
   const id = modeloId ?? (modelos.length > 0 ? modelos[0].id : null);
   const modelo = modeloPorId(producto, id);
@@ -56,7 +59,7 @@ const renglonDeProducto = (producto, recargo, modeloId, unidadPreferida) => {
     unidad,
     modelo: modelo?.id ?? null,
     modeloEtiqueta: modelo?.etiqueta ?? null,
-    precioUnidad: precioDeHoy(producto, unidad, id, recargo),
+    precioUnidad: precioDeHoy(producto, unidad, id),
   };
 };
 
@@ -97,18 +100,18 @@ export const cambiarPrecio = (items, indice, precio) => {
 };
 
 /** Cambia el producto del renglón, manteniendo la cantidad. */
-export const cambiarProducto = (items, indice, producto, recargo, modeloId) =>
+export const cambiarProducto = (items, indice, producto, modeloId) =>
   reemplazar(
     items,
     indice,
-    renglonDeProducto(producto, recargo, modeloId, items[indice]?.unidad),
+    renglonDeProducto(producto, modeloId, items[indice]?.unidad),
   );
 
 /** Suma un renglón nuevo, con cantidad uno. */
-export const agregarRenglon = (items, producto, recargo, modeloId) => [
+export const agregarRenglon = (items, producto, modeloId) => [
   ...items.map((i) => ({ ...i })),
   conSubtotal({
-    ...renglonDeProducto(producto, recargo, modeloId, "unitario"),
+    ...renglonDeProducto(producto, modeloId, "unitario"),
     cantidad: 1,
   }),
 ];

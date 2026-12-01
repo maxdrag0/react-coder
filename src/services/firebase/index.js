@@ -11,27 +11,19 @@ import {
   marcarMensajeComoLeido,
   eliminarMensaje,
 } from "./contactoFirebase";
-import { obtenerRecargo } from "./configFirebase";
-import { conRecargo } from "../../constants/recargo";
 
 /*
-  ESTA FACHADA ES POR DONDE LEE LA TIENDA, y por eso es acá donde los precios
-  de lista se convierten en precios de venta.
+  ESTA FACHADA ES POR DONDE LEE LA TIENDA, y ya no le hace nada a los
+  precios.
 
-  El panel de administración importa `obtenerProductos` DIRECTO de
-  productosFirebase, así que sigue viendo los precios de lista, que son los
-  que edita. Si leyera de acá, guardar un producto le hornearía el recargo
-  encima del precio guardado, y el recargo se volvería a aplicar sobre eso en
-  la próxima vuelta.
+  El precio guardado en el producto ES el que paga el cliente: la cuenta
+  con el margen se hace AL GUARDAR, en el panel. Si se hiciera acá, el
+  margen tendría que viajar al navegador, y con el precio final a la vista
+  eso revela el costo —es una división—, que es justo lo que no puede pasar.
 
-  Hay un test que falla si el panel empieza a leer de acá.
+  El costo vive en la colección `costos`, que solo lee el admin. El panel lo
+  trae por su cuenta y nunca pasa por acá.
 */
-
-const conPrecios = async (productos) => {
-  const recargo = await obtenerRecargo();
-  return productos.map((p) => conRecargo(p, recargo));
-};
-
 export const firebase = {
   obtenerTodasLasCompras,
   crearContacto,
@@ -40,14 +32,6 @@ export const firebase = {
   eliminarMensaje,
   crearProducto,
 
-  obtenerProductos: async (...args) => {
-    const pagina = await obtenerProductos(...args);
-    return { ...pagina, items: await conPrecios(pagina.items ?? []) };
-  },
-
-  obtenerProductosPorCodigo: async (codigo) => {
-    const producto = await obtenerProductosPorCodigo(codigo);
-    if (!producto) return producto;
-    return conRecargo(producto, await obtenerRecargo());
-  },
+  obtenerProductos,
+  obtenerProductosPorCodigo,
 };

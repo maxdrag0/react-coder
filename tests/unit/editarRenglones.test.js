@@ -101,52 +101,56 @@ describe("cambiarPrecio", () => {
 
 describe("cambiarProducto", () => {
   it("cambia el código y el nombre", () => {
-    const [item] = cambiarProducto(ITEMS, 0, BENGALA, 40, "rojo");
+    const [item] = cambiarProducto(ITEMS, 0, BENGALA, "rojo");
     expect(item.codigo).toBe("B7");
     expect(item.nombre).toBe("Bengala de humo");
   });
 
-  it("trae el precio de HOY con el recargo", () => {
-    // 12.000 + 40% = 16.800
-    const [item] = cambiarProducto(ITEMS, 0, BENGALA, 40, "rojo");
-    expect(item.precioUnidad).toBe(16800);
+  it("trae el precio PUBLICADO de hoy, que ya es el final", () => {
+    /*
+      El catálogo que recibe esta pantalla es el publicado: su precio ya
+      tiene el margen adentro. Si acá se le sumara otro, cada renglón
+      editado saldría más caro que el mismo producto en la tienda.
+    */
+    const [item] = cambiarProducto(ITEMS, 0, BENGALA, "rojo");
+    expect(item.precioUnidad).toBe(12000);
   });
 
   it("guarda el modelo elegido", () => {
-    const [item] = cambiarProducto(ITEMS, 0, BENGALA, 0, "verde");
+    const [item] = cambiarProducto(ITEMS, 0, BENGALA, "verde");
     expect(item.modelo).toBe("verde");
     expect(item.modeloEtiqueta).toBe("Verde");
   });
 
   it("elige una forma de venta que el producto tenga", () => {
     // El renglón venía en "unitario" y la bengala solo se vende por display.
-    const [item] = cambiarProducto(ITEMS, 0, BENGALA, 0, "rojo");
+    const [item] = cambiarProducto(ITEMS, 0, BENGALA, "rojo");
     expect(item.unidad).toBe("display");
   });
 
   it("conserva la forma de venta si el producto nuevo la tiene", () => {
     const otro = { ...ARTEMISA, codigo: "C1", nombre: "Otra torta" };
-    expect(cambiarProducto(ITEMS, 0, otro, 0)[0].unidad).toBe("unitario");
+    expect(cambiarProducto(ITEMS, 0, otro)[0].unidad).toBe("unitario");
   });
 
   it("mantiene la cantidad", () => {
-    expect(cambiarProducto(ITEMS, 0, BENGALA, 0, "rojo")[0].cantidad).toBe(2);
+    expect(cambiarProducto(ITEMS, 0, BENGALA, "rojo")[0].cantidad).toBe(2);
   });
 });
 
 describe("agregarRenglon", () => {
   it("suma un renglón con cantidad uno", () => {
-    const items = agregarRenglon(ITEMS, ARTEMISA, 40);
+    const items = agregarRenglon(ITEMS, ARTEMISA);
     expect(items).toHaveLength(2);
     expect(items[1]).toMatchObject({
       codigo: "A12",
       cantidad: 1,
-      precioUnidad: 14000,
+      precioUnidad: 10000,
     });
   });
 
   it("un producto con modelos entra con el modelo elegido", () => {
-    const [, item] = agregarRenglon(ITEMS, BENGALA, 0, "verde");
+    const [, item] = agregarRenglon(ITEMS, BENGALA, "verde");
     expect(item.modelo).toBe("verde");
     expect(item.precioUnidad).toBe(13000);
   });
@@ -154,7 +158,7 @@ describe("agregarRenglon", () => {
 
 describe("quitarRenglon", () => {
   it("saca el renglón", () => {
-    const dos = agregarRenglon(ITEMS, ARTEMISA, 40);
+    const dos = agregarRenglon(ITEMS, ARTEMISA);
     expect(quitarRenglon(dos, 1)).toHaveLength(1);
   });
 
@@ -166,7 +170,8 @@ describe("quitarRenglon", () => {
 
 describe("totalDe", () => {
   it("suma los subtotales", () => {
-    expect(totalDe(agregarRenglon(ITEMS, ARTEMISA, 40))).toBe(42000);
+    // 28.000 del renglón que ya estaba + 10.000 del nuevo.
+    expect(totalDe(agregarRenglon(ITEMS, ARTEMISA))).toBe(38000);
   });
 
   it("sin renglones da cero", () => {

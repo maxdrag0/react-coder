@@ -3,20 +3,18 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /*
-  El recargo se aplica en dos lugares y en NINGÚN otro: la fachada
-  `services/firebase/index.js`, por donde lee la tienda, y `api/orden.js`, por
-  donde cotiza el servidor.
+  EL MARGEN NO PUEDE SALIR DEL PANEL.
 
-  Estos tests cuidan las dos formas de romperlo, que son silenciosas:
+  El costo del negocio vive en la coleccion `costos`, que solo lee el admin,
+  y lo que se publica es el costo mas un porcentaje. Esa cuenta se hace AL
+  GUARDAR, en el panel.
 
-  1. Que el panel empiece a leer de la fachada. Entonces el formulario de
-     edición mostraría el precio con recargo, guardarlo lo hornearía en el
-     precio guardado, y en la vuelta siguiente el recargo se aplicaría sobre
-     ese precio ya recargado. Dos ediciones y los precios se van al techo.
+  Si se hiciera en el navegador —como antes—, el porcentaje tendria que
+  viajar hasta ahi, y con el precio final a la vista eso revela el costo: es
+  una division. Por eso estos tests miran QUIEN importa que.
 
-  2. Que el servidor deje de aplicarlo. Entonces la tienda mostraría un precio
-     y el servidor cotizaría otro, y TODOS los pedidos volverían con 409
-     "tu carrito está desactualizado". La tienda queda sin poder vender.
+  Las dos formas de romperlo son silenciosas: nadie ve un error, solo queda
+  un dato del negocio a la vista de cualquiera.
 */
 
 const archivosDe = (dir) => {
@@ -31,67 +29,62 @@ const archivosDe = (dir) => {
 
 const leer = (ruta) => readFileSync(ruta, "utf8");
 
-describe("el panel lee los precios de lista", () => {
-  it("no importa la fachada de servicios", () => {
-    const culpables = archivosDe(join("src", "pages", "Admin")).filter(
-      (ruta) => {
+const DE_LA_TIENDA = [
+  join("src", "components"),
+  join("src", "contexts"),
+  join("src", "pages", "Products"),
+  join("src", "pages", "ProductDetails"),
+  join("src", "pages", "Carrito"),
+  join("src", "pages", "Home"),
+];
+
+describe("la tienda no conoce el margen", () => {
+  it("ninguna pantalla del cliente lee el costo ni el margen", () => {
+    const culpables = [];
+
+    for (const dir of DE_LA_TIENDA) {
+      for (const ruta of archivosDe(dir)) {
         const fuente = leer(ruta);
-        return (
-          /from\s+["'][^"']*services\/index(\.js)?["']/.test(fuente) ||
-          /from\s+["'][^"']*services\/firebase["']/.test(fuente) ||
-          /from\s+["'][^"']*services\/firebase\/index(\.js)?["']/.test(fuente)
-        );
-      },
-    );
+        if (/costosFirebase|obtenerMargen|guardarMargen/.test(fuente)) {
+          culpables.push(ruta);
+        }
+      }
+    }
 
     expect(culpables).toEqual([]);
   });
 
-  it("importa productosFirebase directo", () => {
+  it("la fachada por donde lee la tienda no aplica ningun recargo", () => {
+    // El precio guardado en el producto YA es el que paga el cliente.
+    const fachada = leer(join("src", "services", "firebase", "index.js"));
+    expect(fachada).not.toMatch(/conRecargo/);
+  });
+
+  it("el servidor de pedidos tampoco", () => {
+    // Cotiza del precio publicado, que es el final. Si le sumara un margen,
+    // cobraria distinto de lo que la tienda muestra y todos los pedidos
+    // volverian con 409.
+    const orden = leer(join("api", "orden.js"));
+    expect(orden).not.toMatch(/conRecargo|recargoValido/);
+  });
+});
+
+describe("el panel es el unico que ve los costos", () => {
+  it("lee los costos de su propia coleccion", () => {
     const panel = leer(join("src", "pages", "Admin", "AdminDashboard.jsx"));
-    expect(panel).toMatch(/services\/firebase\/productosFirebase/);
-  });
-});
-
-describe("la tienda ve los precios con recargo", () => {
-  const fachada = leer(join("src", "services", "firebase", "index.js"));
-
-  it("la fachada aplica el recargo", () => {
-    expect(fachada).toMatch(/conRecargo/);
-    expect(fachada).toMatch(/obtenerRecargo/);
+    expect(panel).toMatch(/costosFirebase/);
   });
 
-  it("lo aplica en las dos lecturas de productos", () => {
-    // El listado y el detalle son dos caminos distintos: si solo uno lo
-    // aplicara, la card y la ficha dirían precios distintos.
-    const listado = fachada.slice(fachada.indexOf("obtenerProductos:"));
-    const detalle = fachada.slice(
-      fachada.indexOf("obtenerProductosPorCodigo:"),
+  it("no lee los productos por la fachada de la tienda", () => {
+    /*
+      Si leyera de ahi veria los precios de VENTA donde tiene que ver los
+      costos, y guardar un producto hornearia el margen adentro del costo.
+      Dos ediciones y los precios se van al techo.
+    */
+    const culpables = archivosDe(join("src", "pages", "Admin")).filter((ruta) =>
+      /from\s+["'][^"']*services\/index(\.js)?["']/.test(leer(ruta)),
     );
-    expect(listado).toMatch(/conRecargo|conPrecios/);
-    expect(detalle).toMatch(/conRecargo/);
-  });
-});
 
-describe("el servidor cotiza con el mismo recargo", () => {
-  const handler = leer(join("api", "orden.js"));
-
-  it("lee la configuración", () => {
-    expect(handler).toMatch(/config/);
-    expect(handler).toMatch(/recargoValido/);
-  });
-
-  it("se lo aplica a cada producto antes de validar", () => {
-    const antesDeValidar = handler.slice(
-      0,
-      handler.indexOf("validarOrden(items"),
-    );
-    expect(antesDeValidar).toMatch(/conRecargo\(/);
-  });
-
-  it("usa el mismo módulo que la tienda", () => {
-    // Una segunda implementación del mismo cálculo deriva. Tiene que ser el
-    // mismo archivo, igual que precioDe.
-    expect(handler).toMatch(/from\s+["']\.\.\/src\/constants\/recargo\.js["']/);
+    expect(culpables).toEqual([]);
   });
 });

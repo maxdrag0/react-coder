@@ -1,17 +1,20 @@
 import { precioDe } from "@/constants/unidades";
-import { precioConRecargo } from "@/constants/recargo";
 
 /*
   La cuenta de un pedido: qué costó contra qué se cobra, y la diferencia.
 
-  EL COSTO es el precio de lista del catálogo —lo que carga el proveedor— y
-  NO se guarda en el pedido. Es dato interno y cambia con cada lista nueva,
-  así que se lee del catálogo cada vez. Guardarlo seria congelar un número
-  que ya no sirve para saber cuánto se gana hoy.
+  DOS CATÁLOGOS, no uno. El publicado dice lo que paga el cliente; los
+  costos, lo que sale cada cosa. Viven separados porque el costo no puede
+  ser público: las reglas de Firestore son por documento y no por campo, así
+  que adentro del producto lo leería cualquiera.
 
-  LA PÁGINA es lo que paga el cliente. Si el renglón lo trae, ese manda: es
-  lo que se le dijo. Si no lo trae —un presupuesto entró sin precios— se
-  calcula con el precio de hoy más el recargo.
+  El costo se lee EN VIVO y no se guarda en el pedido: cambia con cada lista
+  nueva del proveedor, y guardarlo sería congelar un número que ya no sirve
+  para saber cuánto se gana hoy.
+
+  La página sale del renglón cuando lo trae —es lo que se le dijo al
+  cliente— y del catálogo publicado cuando no, que es el caso de un
+  presupuesto.
 */
 
 const mapaDe = (productos) =>
@@ -19,21 +22,26 @@ const mapaDe = (productos) =>
     ? new Map(productos.map((p) => [p.codigo, p]))
     : (productos ?? new Map());
 
-const listaDe = (item, mapa) => {
+const precioEn = (item, mapa) => {
   const producto = mapa.get(item?.codigo);
   if (!producto) return null;
   return precioDe(producto, item?.unidad, item?.modelo ?? null);
 };
 
-/** El precio de lista de hoy. @returns {number|null} */
-export const costoDe = (item, productos) => listaDe(item, mapaDe(productos));
+/**
+ * Lo que sale el renglón, del catálogo de costos.
+ * @param {Map|Array} costos los documentos de la colección `costos`
+ * @returns {number|null} null si no hay costo guardado para ese producto
+ */
+export const costoDe = (item, costos) => precioEn(item, mapaDe(costos));
 
-/** Lo que paga el cliente por unidad. @returns {number|null} */
-export const paginaDe = (item, productos, recargo = 0) => {
+/**
+ * Lo que paga el cliente por unidad.
+ * @param {Map|Array} publicados el catálogo como lo ve la tienda
+ */
+export const paginaDe = (item, publicados) => {
   if (typeof item?.precioUnidad === "number") return item.precioUnidad;
-
-  const lista = listaDe(item, mapaDe(productos));
-  return lista === null ? null : precioConRecargo(lista, recargo);
+  return precioEn(item, mapaDe(publicados));
 };
 
 /**
@@ -47,16 +55,18 @@ export const paginaDe = (item, productos, recargo = 0) => {
  * @returns {{costo: number, pagina: number, diferencia: number,
  *   porcentaje: number|null, completo: boolean}}
  */
-export const cuentaDe = (pedido, productos, recargo = 0) => {
-  const mapa = mapaDe(productos);
+export const cuentaDe = (pedido, publicados, costos) => {
+  const mapaVenta = mapaDe(publicados);
+  const mapaCosto = mapaDe(costos);
+
   let costo = 0;
   let pagina = 0;
   let completo = true;
 
   for (const item of pedido?.items ?? []) {
     const cantidad = item?.cantidad ?? 0;
-    const unitario = listaDe(item, mapa);
-    const venta = paginaDe(item, mapa, recargo);
+    const unitario = precioEn(item, mapaCosto);
+    const venta = paginaDe(item, mapaVenta);
 
     if (unitario === null || venta === null) completo = false;
 

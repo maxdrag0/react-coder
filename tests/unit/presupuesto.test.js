@@ -12,8 +12,8 @@ import {
   proveedor, y RECIÉN DESPUÉS contacta. Un precio congelado del día del
   pedido sería justo el que ya no vale.
 
-  Y con el recargo aplicado, porque es lo que se cobra: el catálogo guarda lo
-  que dice la lista del proveedor y el margen va aparte.
+  El precio sale del catálogo PUBLICADO, que ya trae el margen adentro: el
+  costo vive en su propia colección y no pasa por acá.
 */
 const CATALOGO = [
   {
@@ -54,19 +54,12 @@ describe("esPresupuesto", () => {
 });
 
 describe("precioDeHoy", () => {
-  it("devuelve el precio actual del catálogo con el recargo", () => {
-    // 10.000 + 40% = 14.000
-    expect(precioDeHoy(renglon(), CATALOGO, 40)).toBe(14000);
-  });
-
-  it("sin recargo devuelve el de lista", () => {
-    expect(precioDeHoy(renglon(), CATALOGO, 0)).toBe(10000);
+  it("devuelve el precio publicado de hoy", () => {
+    expect(precioDeHoy(renglon(), CATALOGO)).toBe(10000);
   });
 
   it("respeta la forma de venta que pidieron", () => {
-    expect(precioDeHoy(renglon({ unidad: "display" }), CATALOGO, 0)).toBe(
-      50000,
-    );
+    expect(precioDeHoy(renglon({ unidad: "display" }), CATALOGO)).toBe(50000);
   });
 
   it("y el modelo", () => {
@@ -81,11 +74,11 @@ describe("precioDeHoy", () => {
 
   it("devuelve null si el producto ya no está en el catálogo", () => {
     // Pasa: se presupuesta algo que después se borra. No puede romper la fila.
-    expect(precioDeHoy(renglon({ codigo: "NADA" }), CATALOGO, 40)).toBeNull();
+    expect(precioDeHoy(renglon({ codigo: "NADA" }), CATALOGO)).toBeNull();
   });
 
   it("devuelve null si esa forma de venta ya no tiene precio", () => {
-    expect(precioDeHoy(renglon({ unidad: "bulto" }), CATALOGO, 40)).toBeNull();
+    expect(precioDeHoy(renglon({ unidad: "bulto" }), CATALOGO)).toBeNull();
   });
 });
 
@@ -93,9 +86,9 @@ describe("estimadoDeHoy", () => {
   const pedido = (items) => ({ presupuesto: true, items });
 
   it("suma el precio de hoy por la cantidad", () => {
-    // 2 x 14.000 = 28.000
-    expect(estimadoDeHoy(pedido([renglon()]), CATALOGO, 40)).toEqual({
-      total: 28000,
+    // 2 x 10.000 = 20.000
+    expect(estimadoDeHoy(pedido([renglon()]), CATALOGO)).toEqual({
+      total: 20000,
       completo: true,
     });
   });
@@ -105,27 +98,27 @@ describe("estimadoDeHoy", () => {
       renglon(),
       renglon({ codigo: "B7", unidad: "display", modelo: "rojo", cantidad: 1 }),
     ];
-    expect(estimadoDeHoy(pedido(dos), CATALOGO, 0).total).toBe(32000);
+    expect(estimadoDeHoy(pedido(dos), CATALOGO).total).toBe(32000);
   });
 
   it("avisa que está incompleto si falta un precio", () => {
     // Un total que silenciosamente deja afuera un renglón es peor que no
     // dar ninguno: se cotiza de menos sin saberlo.
     const dos = [renglon(), renglon({ codigo: "NADA" })];
-    expect(estimadoDeHoy(pedido(dos), CATALOGO, 0)).toEqual({
+    expect(estimadoDeHoy(pedido(dos), CATALOGO)).toEqual({
       total: 20000,
       completo: false,
     });
   });
 
   it("sin renglones no inventa un total", () => {
-    expect(estimadoDeHoy(pedido([]), CATALOGO, 0)).toEqual({
+    expect(estimadoDeHoy(pedido([]), CATALOGO)).toEqual({
       total: null,
       completo: true,
     });
   });
 
   it("no explota con un pedido sin items", () => {
-    expect(estimadoDeHoy({ presupuesto: true }, CATALOGO, 0).total).toBeNull();
+    expect(estimadoDeHoy({ presupuesto: true }, CATALOGO).total).toBeNull();
   });
 });

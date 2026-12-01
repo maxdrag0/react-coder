@@ -1,14 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 /*
-  Si no se puede leer el recargo, la tienda tiene que seguir mostrando los
-  productos con los precios de lista.
+  EL CATÁLOGO NO DEPENDE DE NINGUNA CONFIGURACIÓN.
 
-  Esto NO es hipotético: el documento `config/precios` vive detrás de una
-  regla nueva, y entre que se deploya el código y se deployan las reglas hay
-  una ventana donde esa lectura está denegada. Si en esa ventana el catálogo
-  quedara vacío, la tienda se cae por un número que ni siquiera está cargado
-  todavía.
+  Antes sí: la fachada leía el recargo en `config/precios` y se lo sumaba a
+  cada precio. Eso ataba la tienda entera a una lectura —si fallaba, no
+  había precios— y, peor, obligaba al porcentaje a viajar al navegador del
+  cliente, que con el precio final a la vista revela el costo: es una
+  división.
+
+  Ahora el precio guardado en el producto YA es el que paga el cliente. La
+  cuenta con el margen se hace al guardar, en el panel. Así que esta prueba
+  cuida dos cosas a la vez: que un `config/*` denegado no pueda vaciar el
+  catálogo, y que la fachada no lo lea para empezar.
 */
 
 const getDoc = vi.fn();
@@ -40,6 +44,7 @@ vi.mock("../../src/services/firebase/contactoFirebase", () => ({
   eliminarMensaje: vi.fn(),
 }));
 
+// El precio publicado: es el final, el que ve y paga el cliente.
 const PRODUCTO = {
   codigo: "A12",
   nombre: "Torta 100 tiros",
@@ -54,32 +59,28 @@ const negado = () => {
 
 beforeEach(() => {
   vi.resetModules();
-  getDoc.mockReset();
+  getDoc.mockReset().mockRejectedValue(negado());
   obtenerProductos
     .mockReset()
     .mockResolvedValue({ items: [PRODUCTO], lastVisibleDoc: null });
   obtenerProductosPorCodigo.mockReset().mockResolvedValue(PRODUCTO);
 });
 
-describe("obtenerRecargo cuando la lectura falla", () => {
-  it("devuelve cero en vez de tirar", async () => {
-    getDoc.mockRejectedValue(negado());
-    const { obtenerRecargo } =
-      await import("../../src/services/firebase/configFirebase");
-    await expect(obtenerRecargo()).resolves.toBe(0);
-  });
+describe("la fachada de la tienda y la configuración", () => {
+  it("no lee ningún documento de configuración", async () => {
+    // Una lectura de más acá es una lectura por barrido de catálogo y por
+    // ficha de producto, y un punto donde la tienda se puede caer.
+    const { firebase } = await import("../../src/services/firebase/index.js");
 
-  it("devuelve cero si el documento no existe todavía", async () => {
-    getDoc.mockResolvedValue({ exists: () => false });
-    const { obtenerRecargo } =
-      await import("../../src/services/firebase/configFirebase");
-    await expect(obtenerRecargo()).resolves.toBe(0);
+    await firebase.obtenerProductos(null, null, 100);
+    await firebase.obtenerProductosPorCodigo("A12");
+
+    expect(getDoc).not.toHaveBeenCalled();
   });
 });
 
-describe("el catálogo sobrevive a un recargo ilegible", () => {
-  it("el listado devuelve los productos con el precio de lista", async () => {
-    getDoc.mockRejectedValue(negado());
+describe("el catálogo sobrevive a un config ilegible", () => {
+  it("el listado devuelve los productos con el precio publicado", async () => {
     const { firebase } = await import("../../src/services/firebase/index.js");
 
     const pagina = await firebase.obtenerProductos(null, null, 100);
@@ -88,7 +89,6 @@ describe("el catálogo sobrevive a un recargo ilegible", () => {
   });
 
   it("el detalle devuelve el producto", async () => {
-    getDoc.mockRejectedValue(negado());
     const { firebase } = await import("../../src/services/firebase/index.js");
 
     const p = await firebase.obtenerProductosPorCodigo("A12");
@@ -97,7 +97,6 @@ describe("el catálogo sobrevive a un recargo ilegible", () => {
 
   it("conserva lastVisibleDoc, que es lo que pagina", async () => {
     // Sin esto el catálogo trae la primera página y se queda ahí.
-    getDoc.mockRejectedValue(negado());
     obtenerProductos.mockResolvedValue({
       items: [PRODUCTO],
       lastVisibleDoc: { marca: "cursor" },
@@ -109,7 +108,6 @@ describe("el catálogo sobrevive a un recargo ilegible", () => {
   });
 
   it("una página vacía no rompe", async () => {
-    getDoc.mockResolvedValue({ exists: () => false });
     obtenerProductos.mockResolvedValue({ items: [], lastVisibleDoc: null });
     const { firebase } = await import("../../src/services/firebase/index.js");
 

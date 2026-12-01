@@ -13,16 +13,55 @@ service cloud.firestore {
     }
 
     /*
-      Configuracion de la tienda: hoy, el recargo que se le suma a los precios
-      de lista. Lectura PUBLICA porque la tienda tiene que mostrar el precio
-      antes de que nadie inicie sesion, y ademas api/orden.js lo lee para
-      cotizar: si el servidor no pudiera leerlo cotizaria distinto de lo que
-      ve el cliente y ningun pedido pasaria.
+      EL COSTO DEL NEGOCIO. El precio de lista del proveedor, por producto.
 
-      No hay nada secreto aca: el precio con recargo ya esta a la vista.
+      Vive en su propia coleccion y no adentro de products porque las reglas
+      de Firestore son por DOCUMENTO y no por campo: si el costo estuviera en
+      el mismo documento que el precio de venta, dejar leer uno seria dejar
+      leer el otro.
+
+      Antes estaba en products, que es publico: cualquiera que entrara a la
+      tienda podia ver cuanto costaba cada producto.
     */
-    match /config/{id} {
+    match /costos/{id} {
+      allow read:  if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    /*
+      Configuracion.
+
+      config/tienda es PUBLICO: la tienda necesita saber si esta en modo
+      presupuesto antes de que nadie inicie sesion.
+
+      config/margen es del negocio. Con el precio final a la vista, el
+      porcentaje revela el costo —es una division—, asi que no puede salir
+      del panel.
+
+      Cualquier otro documento de config queda cerrado: es mas facil abrir
+      uno cuando haga falta que acordarse de cerrarlo despues.
+    */
+    match /config/tienda {
       allow read:  if true;
+      allow write: if isAdmin();
+    }
+
+    /*
+      TRANSITORIO: el documento viejo, que juntaba el recargo con el modo
+      presupuesto. Sigue publico hasta que no quede ningun navegador con el
+      codigo anterior leyendolo; cerrarlo antes dejaria a la tienda sin
+      poder leer su configuracion, y ante esa duda esconde los precios.
+
+      El recargo que queda adentro es CERO desde la migracion, asi que no
+      revela nada. Se borra cuando se cierre.
+    */
+    match /config/precios {
+      allow read:  if true;
+      allow write: if isAdmin();
+    }
+
+    match /config/{id} {
+      allow read:  if isAdmin();
       allow write: if isAdmin();
     }
 

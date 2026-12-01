@@ -20,7 +20,7 @@ vi.mock("../../api/_lib/firebaseAdmin.js", () => ({
       update: (...a) => update(...a),
       commit: (...a) => commit(...a),
     }),
-    // La coleccion importa: config/precios y users/<uid> son dos lecturas
+    // La coleccion importa: config/tienda y users/<uid> son dos lecturas
     // distintas y el handler hace las dos.
     collection: (nombre) => ({
       doc: (id) => ({
@@ -97,8 +97,8 @@ beforeEach(() => {
       ciudad: "Córdoba",
     }),
   });
-  // Sin documento de configuracion el recargo es cero: la tienda muestra el
-  // precio de lista. Es el estado antes de que nadie toque el panel.
+  // Sin documento de configuracion la tienda tiene precios: es el estado
+  // antes de que nadie toque el interruptor del panel.
   getConfig.mockReset().mockResolvedValue({ exists: false });
 });
 
@@ -152,17 +152,41 @@ describe("api/orden: el mail verificado", () => {
   });
 });
 
-describe("api/orden: el recargo", () => {
+describe("api/orden: con que precio cotiza", () => {
   /*
-    La tienda muestra el precio de lista mas un recargo, y el servidor cotiza
-    con el MISMO. Si cotizara sin el, todos los pedidos volverian con 409
-    "tu carrito esta desactualizado" y la tienda no podria vender.
+    EL PRECIO GUARDADO EN EL PRODUCTO ES EL FINAL. La cuenta con el margen
+    se hace al guardar, en el panel, y el servidor cotiza leyendo el
+    catalogo tal cual.
+
+    Antes le sumaba el recargo de `config/precios`, porque el producto
+    guardaba el costo. Eso ya no: el costo vive en `costos`, que solo lee el
+    admin, y el margen en `config/margen`, que tampoco sale del panel.
+
+    Si el servidor le sumara un margen, cobraria distinto de lo que la
+    tienda muestra y TODOS los pedidos volverian con 409 "tu carrito esta
+    desactualizado".
   */
-  it("cotiza con el recargo guardado", async () => {
+  it("cotiza el precio publicado", async () => {
+    const res = respuesta();
+    await handler(pedido(), res);
+    expect(res.codigo).toBe(201);
+    expect(res.cuerpo.total).toBe(8000);
+  });
+
+  it("no le suma ningun margen, ni si el documento trae uno", async () => {
+    // El documento viejo quedo con un `recargo` adentro. Si el servidor lo
+    // mirara, cotizaria 16.000 por algo que la tienda muestra a 8.000.
     getConfig.mockResolvedValue({
       exists: true,
-      data: () => ({ recargo: 100 }),
+      data: () => ({ sinPrecios: false, recargo: 100 }),
     });
+    const res = respuesta();
+    await handler(pedido(), res);
+    expect(res.codigo).toBe(201);
+    expect(res.cuerpo.total).toBe(8000);
+  });
+
+  it("rechaza el carrito que trae un precio que ya no es el publicado", async () => {
     const res = respuesta();
     await handler(
       pedido({
@@ -178,26 +202,8 @@ describe("api/orden: el recargo", () => {
       }),
       res,
     );
-    expect(res.codigo).toBe(201);
-    expect(res.cuerpo.total).toBe(16000);
-  });
-
-  it("rechaza el carrito que trae el precio de lista sin recargo", async () => {
-    getConfig.mockResolvedValue({
-      exists: true,
-      data: () => ({ recargo: 100 }),
-    });
-    const res = respuesta();
-    await handler(pedido(), res);
     expect(res.codigo).toBe(409);
     expect(set).not.toHaveBeenCalled();
-  });
-
-  it("sin configuracion cotiza el precio de lista", async () => {
-    const res = respuesta();
-    await handler(pedido(), res);
-    expect(res.codigo).toBe(201);
-    expect(res.cuerpo.total).toBe(8000);
   });
 });
 

@@ -14,7 +14,7 @@ import { esPresupuesto, precioDeHoy, estimadoDeHoy } from "./presupuesto";
   partian el trabajo en dos lugares. Ahora el estado se lee de un vistazo,
   la nota se ve, y lo que hay que hacer se hace en Gestionar.
 */
-const FilaPedido = ({ pedido, productos, recargo }) => {
+const FilaPedido = ({ pedido, productos }) => {
   const estado = estadoDePedido(pedido);
 
   /*
@@ -24,9 +24,7 @@ const FilaPedido = ({ pedido, productos, recargo }) => {
     cambiaria lo que ya se acordo con el cliente.
   */
   const aCotizar = esPresupuesto(pedido);
-  const estimado = aCotizar
-    ? estimadoDeHoy(pedido, productos ?? [], recargo)
-    : null;
+  const estimado = aCotizar ? estimadoDeHoy(pedido, productos ?? []) : null;
   const telefono = pedido.buyer?.telefono;
   /*
     El chat abre con el mensaje del pedido ya escrito: escribir "hola, te
@@ -110,9 +108,7 @@ const FilaPedido = ({ pedido, productos, recargo }) => {
         <ul className="admin-items-pedido">
           {pedido.items?.map((item, i) => {
             // En un presupuesto, al lado de cada renglon va lo que sale HOY.
-            const hoy = aCotizar
-              ? precioDeHoy(item, productos ?? [], recargo)
-              : null;
+            const hoy = aCotizar ? precioDeHoy(item, productos ?? []) : null;
 
             return (
               <li key={i}>
@@ -157,11 +153,10 @@ const FilaPedido = ({ pedido, productos, recargo }) => {
 };
 
 /**
- * @param {Array} productos el catalogo de HOY, para cotizar presupuestos
- * @param {number} recargo el porcentaje vigente: el precio que se cobra es
- *   el de lista mas el margen, y es el que sirve para presupuestar
+ * @param {Array} productos el catalogo PUBLICADO de hoy, para cotizar
+ *   presupuestos: lo que se cotiza es lo que va a pagar el cliente
  */
-const TablaPedidos = ({ pedidos, productos, recargo = 0 }) => (
+const TablaPedidos = ({ pedidos, productos }) => (
   <table className="admin-table">
     <thead>
       <tr>
@@ -177,12 +172,7 @@ const TablaPedidos = ({ pedidos, productos, recargo = 0 }) => (
     </thead>
     <tbody>
       {pedidos.map((pedido) => (
-        <FilaPedido
-          key={pedido.id}
-          pedido={pedido}
-          productos={productos}
-          recargo={recargo}
-        />
+        <FilaPedido key={pedido.id} pedido={pedido} productos={productos} />
       ))}
       {pedidos.length === 0 && (
         <tr>

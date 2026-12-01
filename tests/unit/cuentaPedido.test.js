@@ -2,21 +2,22 @@ import { describe, it, expect } from "vitest";
 import { costoDe, paginaDe, cuentaDe } from "@/pages/Admin/cuentaPedido";
 
 /*
-  La cuenta de un pedido: qué te costó contra qué cobrás, y la diferencia.
+  La cuenta de un pedido: qué costó contra qué se cobra, y la diferencia.
 
-  El COSTO es el precio de lista del catálogo, que es lo que carga el
-  proveedor. No se guarda en el pedido: es dato interno y cambia con cada
-  lista nueva, así que se lee del catálogo cada vez.
+  DOS CATÁLOGOS, no uno. El publicado dice lo que paga el cliente; los
+  costos, lo que sale cada cosa. Antes el costo era el precio guardado en el
+  producto y la página se calculaba sumándole el recargo: eso dejaba el
+  costo del negocio a la vista de cualquiera que abriera la tienda.
 
-  La PÁGINA es lo que el cliente paga. Si el renglón ya lo tiene —el pedido
-  entró con precios— ese manda, porque es lo que se acordó. Si no —un
-  presupuesto— se calcula con el precio de hoy más el recargo.
+  El costo se lee EN VIVO y no se guarda en el pedido: cambia con cada lista
+  nueva del proveedor, y guardarlo sería congelar un número que ya no sirve
+  para saber cuánto se gana hoy.
 */
-const CATALOGO = [
+const COSTOS = [
   {
     codigo: "A12",
     nombre: "Artemisa",
-    presentaciones: { unitario: { precio: 10000 } },
+    presentaciones: { unitario: { precio: 10000 }, display: { precio: 50000 } },
   },
   {
     codigo: "B7",
@@ -26,6 +27,26 @@ const CATALOGO = [
         id: "rojo",
         etiqueta: "Rojo",
         presentaciones: { display: { precio: 12000 } },
+      },
+    ],
+  },
+];
+
+// Lo mismo publicado, con el margen ya adentro.
+const PUBLICADOS = [
+  {
+    codigo: "A12",
+    nombre: "Artemisa",
+    presentaciones: { unitario: { precio: 13500 }, display: { precio: 67500 } },
+  },
+  {
+    codigo: "B7",
+    nombre: "Bengala",
+    modelos: [
+      {
+        id: "rojo",
+        etiqueta: "Rojo",
+        presentaciones: { display: { precio: 16200 } },
       },
     ],
   },
@@ -41,88 +62,74 @@ const renglon = (extra = {}) => ({
 });
 
 describe("costoDe", () => {
-  it("es el precio de lista, sin recargo", () => {
-    expect(costoDe(renglon(), CATALOGO)).toBe(10000);
+  it("sale del catálogo de costos", () => {
+    expect(costoDe(renglon(), COSTOS)).toBe(10000);
   });
 
   it("respeta el modelo y la forma de venta", () => {
     expect(
       costoDe(
         renglon({ codigo: "B7", unidad: "display", modelo: "rojo" }),
-        CATALOGO,
+        COSTOS,
       ),
     ).toBe(12000);
   });
 
-  it("es null si el producto ya no está", () => {
-    expect(costoDe(renglon({ codigo: "NADA" }), CATALOGO)).toBeNull();
+  it("es null si el producto ya no tiene costo guardado", () => {
+    expect(costoDe(renglon({ codigo: "NADA" }), COSTOS)).toBeNull();
   });
 });
 
 describe("paginaDe", () => {
   it("usa el precio del pedido cuando lo tiene", () => {
     // Es lo que se le dijo al cliente: no se recalcula.
-    expect(paginaDe(renglon({ precioUnidad: 13500 }), CATALOGO, 40)).toBe(
-      13500,
-    );
+    expect(paginaDe(renglon({ precioUnidad: 13500 }), PUBLICADOS)).toBe(13500);
   });
 
-  it("sin precio en el pedido, usa el de hoy con recargo", () => {
-    // Un presupuesto entró sin precios.
-    expect(paginaDe(renglon(), CATALOGO, 40)).toBe(14000);
+  it("sin precio en el pedido, usa el publicado de hoy", () => {
+    // Un presupuesto entró sin precios. El publicado YA es el final: no hay
+    // ningún margen que sumarle acá.
+    expect(paginaDe(renglon(), PUBLICADOS)).toBe(13500);
   });
 
   it("es null si no se puede saber", () => {
-    expect(paginaDe(renglon({ codigo: "NADA" }), CATALOGO, 40)).toBeNull();
+    expect(paginaDe(renglon({ codigo: "NADA" }), PUBLICADOS)).toBeNull();
   });
 });
 
 describe("cuentaDe", () => {
-  const pedido = (items) => ({ items });
+  const cuenta = (items) => cuentaDe({ items }, PUBLICADOS, COSTOS);
 
   it("suma costo y página por cantidad", () => {
     // costo 2x10.000 = 20.000; pagina 2x13.500 = 27.000
-    const cuenta = cuentaDe(
-      pedido([renglon({ precioUnidad: 13500 })]),
-      CATALOGO,
-      40,
-    );
-    expect(cuenta.costo).toBe(20000);
-    expect(cuenta.pagina).toBe(27000);
+    const resultado = cuenta([renglon({ precioUnidad: 13500 })]);
+    expect(resultado.costo).toBe(20000);
+    expect(resultado.pagina).toBe(27000);
   });
 
   it("la diferencia es lo que te queda", () => {
-    const cuenta = cuentaDe(
-      pedido([renglon({ precioUnidad: 13500 })]),
-      CATALOGO,
-      40,
-    );
-    expect(cuenta.diferencia).toBe(7000);
+    expect(cuenta([renglon({ precioUnidad: 13500 })]).diferencia).toBe(7000);
   });
 
   it("el porcentaje es la diferencia sobre el costo", () => {
     // 7.000 sobre 20.000 = 35%
-    const cuenta = cuentaDe(
-      pedido([renglon({ precioUnidad: 13500 })]),
-      CATALOGO,
-      40,
-    );
-    expect(cuenta.porcentaje).toBe(35);
+    expect(cuenta([renglon({ precioUnidad: 13500 })]).porcentaje).toBe(35);
   });
 
   it("con costo cero no divide por cero", () => {
-    const sinCosto = [{ ...renglon({ codigo: "NADA", precioUnidad: 5000 }) }];
-    expect(cuentaDe(pedido(sinCosto), CATALOGO, 40).porcentaje).toBeNull();
+    const sinCosto = [renglon({ codigo: "NADA", precioUnidad: 5000 })];
+    expect(cuenta(sinCosto).porcentaje).toBeNull();
   });
 
   it("avisa cuando falta un costo", () => {
     // Una diferencia calculada sobre un costo incompleto miente a favor.
-    const dos = [renglon(), renglon({ codigo: "NADA" })];
-    expect(cuentaDe(pedido(dos), CATALOGO, 40).completo).toBe(false);
+    expect(cuenta([renglon(), renglon({ codigo: "NADA" })]).completo).toBe(
+      false,
+    );
   });
 
   it("sin renglones no inventa números", () => {
-    expect(cuentaDe(pedido([]), CATALOGO, 40)).toMatchObject({
+    expect(cuenta([])).toMatchObject({
       costo: 0,
       pagina: 0,
       diferencia: 0,
@@ -131,6 +138,6 @@ describe("cuentaDe", () => {
   });
 
   it("no explota con un pedido vacío", () => {
-    expect(cuentaDe(undefined, CATALOGO, 40).costo).toBe(0);
+    expect(cuentaDe(undefined, PUBLICADOS, COSTOS).costo).toBe(0);
   });
 });

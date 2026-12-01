@@ -17,6 +17,11 @@ import {
   eliminarProducto,
   renombrarProducto,
 } from "../../../services/firebase/productosFirebase";
+import {
+  guardarCosto,
+  borrarCosto,
+} from "../../../services/firebase/costosFirebase";
+import { paraGuardar } from "../conCosto";
 
 /*
   Toda la logica de subir la lista del proveedor: leer el PDF, cruzarlo con
@@ -84,7 +89,24 @@ const aItem = (fila, elegido) => ({
   editado: editado(fila, elegido),
 });
 
-export const useListaPrecios = (publicados, { alTerminar } = {}) => {
+/*
+  LA LISTA DEL PROVEEDOR SON COSTOS.
+
+  Lo que trae el PDF es lo que a Max le sale cada producto. Eso va a la
+  coleccion costos, que solo lee el admin, y lo que se publica es esa
+  cifra mas el margen. Si se publicara tal cual, el catalogo volveria a
+  mostrarle al cliente el precio del proveedor.
+
+  Por eso publicados que llega aca son los productos CON PRECIO DE COSTO:
+  comparar la lista nueva contra los precios de venta diria que cambiaron
+  todos.
+
+  @param {number} margen el porcentaje que se le suma para publicar
+*/
+export const useListaPrecios = (
+  publicados,
+  { alTerminar, margen = 0 } = {},
+) => {
   const [archivo, setArchivo] = useState(null);
   const [filas, setFilas] = useState([]);
   const [sueltas, setSueltas] = useState([]);
@@ -249,11 +271,16 @@ export const useListaPrecios = (publicados, { alTerminar } = {}) => {
         try {
           if (accion === "borrar") {
             await eliminarProducto(fila.web.id);
+            // Un costo sin producto no se ve en ningun lado: nadie se
+            // enteraria de que quedo ahi.
+            await borrarCosto(fila.web.id);
           } else if (accion === "crear") {
-            await crearProducto(
+            const { publico, costo } = paraGuardar(
               aProductoNuevo(item, { activo: activos }),
-              item.idDoc,
+              margen,
             );
+            await guardarCosto(item.idDoc, costo);
+            await crearProducto(publico, item.idDoc);
           } else if (accion === "actualizar") {
             const previo = publicadosPorId.get(item.webId ?? item.idDoc);
             const campos = aActualizacion(item);
@@ -270,14 +297,18 @@ export const useListaPrecios = (publicados, { alTerminar } = {}) => {
                 bulto: null,
               };
             }
-            await actualizarProducto(item.idDoc, campos);
+            const { publico, costo } = paraGuardar(campos, margen);
+            await guardarCosto(item.idDoc, costo);
+            await actualizarProducto(item.idDoc, publico);
           } else if (accion === "renombrar") {
             const previo = publicadosPorId.get(item.webId) ?? {};
-            await renombrarProducto(item.webId, item.idDoc, {
-              ...previo,
-              ...aActualizacion(item),
-              codigo: item.codigo,
-            });
+            const { publico, costo } = paraGuardar(
+              { ...previo, ...aActualizacion(item), codigo: item.codigo },
+              margen,
+            );
+            await guardarCosto(item.idDoc, costo);
+            await renombrarProducto(item.webId, item.idDoc, publico);
+            await borrarCosto(item.webId);
           }
           hechas[accion]++;
         } catch (e) {
@@ -294,7 +325,7 @@ export const useListaPrecios = (publicados, { alTerminar } = {}) => {
       setResultado({ ...hechas, fallaron });
       alTerminar?.();
     },
-    [filas, acciones, elegidos, publicadosPorId, resumen, alTerminar],
+    [filas, acciones, elegidos, publicadosPorId, resumen, margen, alTerminar],
   );
 
   const limpiar = useCallback(() => {

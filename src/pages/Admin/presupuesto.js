@@ -1,5 +1,4 @@
 import { precioDe } from "@/constants/unidades";
-import { precioConRecargo } from "@/constants/recargo";
 
 /*
   Lo que el panel necesita para cotizar un presupuesto.
@@ -9,8 +8,9 @@ import { precioConRecargo } from "@/constants/recargo";
   se contacta. Un precio congelado del día del pedido sería justo el que ya
   no vale, que es la razón por la que el pedido entró sin precios.
 
-  Y con el recargo aplicado, porque es lo que se cobra: el catálogo guarda lo
-  que dice la lista del proveedor y el margen vive aparte.
+  El precio que se usa es el PUBLICADO, que ya es el final: desde que el
+  costo vive en su propia colección, lo que guarda el producto es lo que
+  paga el cliente. Antes había que aplicarle el margen acá.
 */
 
 /** Un pedido que entró con el modo presupuesto prendido. */
@@ -24,15 +24,14 @@ const porCodigo = (productos = []) =>
  * @returns {number|null} null si el producto ya no está, o si esa forma de
  *   venta dejó de tener precio
  */
-export const precioDeHoy = (item, productos, recargo = 0) => {
+export const precioDeHoy = (item, productos) => {
   const producto = Array.isArray(productos)
     ? porCodigo(productos).get(item?.codigo)
     : productos?.get(item?.codigo);
 
   if (!producto) return null;
 
-  const lista = precioDe(producto, item?.unidad, item?.modelo ?? null);
-  return lista === null ? null : precioConRecargo(lista, recargo);
+  return precioDe(producto, item?.unidad, item?.modelo ?? null);
 };
 
 /**
@@ -45,7 +44,7 @@ export const precioDeHoy = (item, productos, recargo = 0) => {
  *
  * @returns {{total: number|null, completo: boolean}}
  */
-export const estimadoDeHoy = (pedido, productos, recargo = 0) => {
+export const estimadoDeHoy = (pedido, productos) => {
   const items = pedido?.items ?? [];
   if (items.length === 0) return { total: null, completo: true };
 
@@ -55,7 +54,7 @@ export const estimadoDeHoy = (pedido, productos, recargo = 0) => {
   let completo = true;
 
   for (const item of items) {
-    const precio = precioDeHoy(item, mapa, recargo);
+    const precio = precioDeHoy(item, mapa);
     if (precio === null) {
       completo = false;
       continue;

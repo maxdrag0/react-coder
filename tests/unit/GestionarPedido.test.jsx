@@ -7,11 +7,16 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 /*
   La pantalla donde se gestiona un pedido: que costo contra que se cobra,
   editar los renglones, agregar productos, el estado y la nota.
+
+  DOS CATALOGOS, no uno. El publicado dice lo que paga el cliente y es
+  publico; los costos son del negocio y viven en su propia coleccion, que
+  solo lee el admin. Esta pantalla es la unica de la aplicacion que ve los
+  dos juntos, y por eso es la unica que puede mostrar la diferencia.
 */
 const obtenerCompraPorId = vi.fn();
 const actualizarCompra = vi.fn();
 const obtenerProductos = vi.fn();
-const obtenerConfigPrecios = vi.fn();
+const obtenerCostos = vi.fn();
 
 vi.mock("@/services/firebase/comprasFirebase", () => ({
   obtenerCompraPorId: (...a) => obtenerCompraPorId(...a),
@@ -22,27 +27,34 @@ vi.mock("@/services/firebase/productosFirebase", () => ({
   obtenerProductos: (...a) => obtenerProductos(...a),
 }));
 
-vi.mock("@/services/firebase/configFirebase", () => ({
-  obtenerConfigPrecios: (...a) => obtenerConfigPrecios(...a),
+vi.mock("@/services/firebase/costosFirebase", () => ({
+  obtenerCostos: (...a) => obtenerCostos(...a),
 }));
 
 const { default: GestionarPedido } =
   await import("@/pages/Admin/GestionarPedido");
 
+// El catalogo publicado: estos precios son los que ve el cliente.
 const CATALOGO = [
   {
     codigo: "A12",
     nombre: "Artemisa",
     estado: "activo",
-    presentaciones: { unitario: { precio: 10000 } },
+    presentaciones: { unitario: { precio: 14000 } },
   },
   {
     codigo: "C3",
     nombre: "Candela de 10 tiros",
     estado: "activo",
-    presentaciones: { unitario: { precio: 4000 } },
+    presentaciones: { unitario: { precio: 5600 } },
   },
 ];
+
+// Lo que sale cada cosa. Mismo formato, otra coleccion.
+const COSTOS = new Map([
+  ["A12", { presentaciones: { unitario: { precio: 10000 } }, modelos: null }],
+  ["C3", { presentaciones: { unitario: { precio: 4000 } }, modelos: null }],
+]);
 
 const PEDIDO = {
   id: "ORD-1",
@@ -68,7 +80,7 @@ const PEDIDO = {
 const montar = async (pedido = PEDIDO) => {
   obtenerCompraPorId.mockResolvedValue(pedido);
   obtenerProductos.mockResolvedValue({ items: CATALOGO });
-  obtenerConfigPrecios.mockResolvedValue({ recargo: 40, sinPrecios: false });
+  obtenerCostos.mockResolvedValue(COSTOS);
 
   render(
     <MemoryRouter initialEntries={["/admin/pedido/ORD-1"]}>
@@ -94,7 +106,7 @@ beforeEach(() => {
   obtenerCompraPorId.mockReset();
   actualizarCompra.mockReset().mockResolvedValue(undefined);
   obtenerProductos.mockReset();
-  obtenerConfigPrecios.mockReset();
+  obtenerCostos.mockReset();
 });
 
 describe("GestionarPedido: lo que muestra", () => {
@@ -103,9 +115,19 @@ describe("GestionarPedido: lo que muestra", () => {
     expect(screen.getByText(/San Martin 742/)).toBeInTheDocument();
   });
 
-  it("el costo del renglon, que sale del catalogo de hoy", async () => {
+  it("el costo del renglon, que sale de la coleccion de costos", async () => {
     await montar();
     expect(within(fila()).getByText(/10\.000/)).toBeInTheDocument();
+  });
+
+  it("el costo NO sale del catalogo publicado", async () => {
+    /*
+      Si lo leyera de ahi, la columna Costo mostraria el precio de venta y
+      la diferencia daria cero: el panel dejaria de servir para lo unico
+      que hace.
+    */
+    await montar();
+    expect(within(fila()).queryByText(/14\.000/)).toBeNull();
   });
 
   it("y lo que paga el cliente, que sale del pedido", async () => {
@@ -231,7 +253,7 @@ describe("GestionarPedido: casos de borde", () => {
   it("un pedido que no existe lo dice", async () => {
     obtenerCompraPorId.mockResolvedValue(null);
     obtenerProductos.mockResolvedValue({ items: CATALOGO });
-    obtenerConfigPrecios.mockResolvedValue({ recargo: 0, sinPrecios: false });
+    obtenerCostos.mockResolvedValue(COSTOS);
 
     render(
       <MemoryRouter initialEntries={["/admin/pedido/NADA"]}>

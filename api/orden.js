@@ -4,11 +4,6 @@ import { validarCuerpo } from "./_lib/validarCuerpo.js";
 import { validarOrden } from "./_lib/validarOrden.js";
 import { errorDeTelefono, soloDigitos } from "../src/utils/telefono.js";
 import { faltaEnvio, limpiarTexto } from "../src/utils/envio.js";
-import {
-  SIN_RECARGO,
-  conRecargo,
-  recargoValido,
-} from "../src/constants/recargo.js";
 import { sinPreciosValido } from "../src/constants/modoPrecios.js";
 import { idDeCodigo } from "../src/constants/codigoProducto.js";
 
@@ -187,23 +182,23 @@ export default async function handler(req, res) {
     const codigos = [...new Set(items.map((i) => i.codigo))];
     const refs = codigos.map((c) => db.collection("products").doc(c));
     /*
-      El recargo se lee aparte y no adentro del getAll: ese getAll recibe una
+      La config se lee aparte y no adentro del getAll: ese getAll recibe una
       referencia por producto y hay un test que lo cuida, porque dos refs
       iguales serian dos lecturas cobradas por el mismo documento.
 
-      El servidor TIENE que aplicar el mismo recargo que la tienda: si
-      cotizara los precios de lista mientras el cliente ve los de venta,
-      todos los pedidos volverian con 409 y nadie podria comprar. Por eso si
-      esta lectura falla, falla el pedido: cobrar el precio equivocado es
-      peor que pedirle a la persona que lo mande de nuevo.
+      Se lee config/tienda —si la tienda esta en modo presupuesto— y NO el
+      margen: el precio guardado en el producto ya es el que paga el
+      cliente, asi que el servidor cotiza leyendolo y nada mas. El margen no
+      pasa por aca, que es una forma menos de que termine a la vista.
+
+      Si esta lectura falla, falla el pedido: entrar un pedido sin saber si
+      la tienda esta cotizando o presupuestando es peor que pedirle a la
+      persona que lo mande de nuevo.
     */
     const [docs, config] = await Promise.all([
       db.getAll(...refs),
-      db.collection("config").doc("precios").get(),
+      db.collection("config").doc("tienda").get(),
     ]);
-    const recargo = config?.exists
-      ? recargoValido(config.data()?.recargo)
-      : SIN_RECARGO;
 
     /*
       El modo presupuesto. Sin documento de configuracion hay precios: es
@@ -218,11 +213,15 @@ export default async function handler(req, res) {
       ? sinPreciosValido(config.data()?.sinPrecios)
       : false;
 
+    /*
+      El precio guardado en el producto ES el que paga el cliente: la cuenta
+      con el margen se hace al guardar, en el panel. El servidor no conoce
+      el margen ni lo necesita, y eso es a proposito: cuanto menos lugares
+      lo toquen, menos formas hay de que termine a la vista.
+    */
     const porCodigo = new Map();
     for (const d of docs) {
-      if (d.exists) {
-        porCodigo.set(d.id, conRecargo({ codigo: d.id, ...d.data() }, recargo));
-      }
+      if (d.exists) porCodigo.set(d.id, { codigo: d.id, ...d.data() });
     }
 
     // 5. Validacion y cotizacion.

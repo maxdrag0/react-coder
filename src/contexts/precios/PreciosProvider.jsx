@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PreciosContext } from "./PreciosContext";
-import { obtenerConfigPrecios } from "../../services/firebase/configFirebase";
+import { obtenerConfigTienda } from "../../services/firebase/configFirebase";
 
 /*
   Lee UNA vez si la tienda está en modo presupuesto y se lo da a toda la app.
@@ -13,7 +13,7 @@ import { obtenerConfigPrecios } from "../../services/firebase/configFirebase";
   cada visita mostraría los importes una fracción de segundo antes de
   esconderlos, que es exactamente lo que el modo viene a evitar.
 
-  obtenerConfigPrecios nunca rechaza: ante una lectura fallida devuelve
+  obtenerConfigTienda nunca rechaza: ante una lectura fallida devuelve
   `sinPrecios: true`, que es la dirección segura.
 */
 const PreciosProvider = ({ children }) => {
@@ -22,7 +22,7 @@ const PreciosProvider = ({ children }) => {
   useEffect(() => {
     let vigente = true;
 
-    obtenerConfigPrecios().then((config) => {
+    obtenerConfigTienda().then((config) => {
       if (vigente) setSinPrecios(config.sinPrecios);
     });
 

@@ -13,7 +13,7 @@ const CATALOGO = [
   {
     codigo: "A12",
     nombre: "Torta 100 tiros",
-    presentaciones: { unitario: { precio: 10000 } },
+    presentaciones: { unitario: { precio: 14000 } },
   },
 ];
 
@@ -43,14 +43,10 @@ const PEDIDO = {
   items: [{ ...PRESUPUESTO.items[0], precioUnidad: 10000, subtotal: 20000 }],
 };
 
-const montar = (pedido, { productos = CATALOGO, recargo = 40 } = {}) =>
+const montar = (pedido, { productos = CATALOGO } = {}) =>
   render(
     <MemoryRouter>
-      <TablaPedidos
-        pedidos={[pedido]}
-        productos={productos}
-        recargo={recargo}
-      />
+      <TablaPedidos pedidos={[pedido]} productos={productos} />
     </MemoryRouter>,
   );
 
@@ -60,8 +56,8 @@ describe("TablaPedidos: un presupuesto", () => {
     expect(screen.getByText(/presupuesto/i)).toBeInTheDocument();
   });
 
-  it("muestra el precio de HOY por renglón, con el recargo", () => {
-    // 10.000 de lista + 40% = 14.000. El pedido no guardó ningún precio.
+  it("muestra el precio publicado de HOY por renglón", () => {
+    // El catálogo publicado dice 14.000 y el pedido no guardó precio.
     montar(PRESUPUESTO);
     expect(screen.getByText(/14\.000/)).toBeInTheDocument();
   });

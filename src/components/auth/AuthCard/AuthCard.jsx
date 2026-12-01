@@ -18,10 +18,7 @@ const AuthCard = ({ titulo, subtitulo, children }) => (
   <div className="auth">
     <aside className="auth-marca" aria-hidden="true">
       <img className="auth-marca-logo" src={logo} alt="" />
-      <p className="auth-marca-nombre">Piromad</p>
-      <p className="auth-marca-bajada">
-        Tortas, cañas, baterías y todo para que la noche se vea.
-      </p>
+      <p className="auth-marca-nombre">PiroMAD</p>
     </aside>
 
     <div className="auth-card">

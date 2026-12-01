@@ -5,7 +5,7 @@ import "./Logo.css";
 function Logo() {
   return (
     <NavLink to="/" className="nav-logo" aria-label="Inicio">
-      <img src={logo} alt="Pirotecnia" />
+      <img src={logo} alt="PiroMAD" />
     </NavLink>
   );
 }

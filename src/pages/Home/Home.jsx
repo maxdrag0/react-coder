@@ -32,7 +32,7 @@ function Home() {
       <Carrusel />
 
       <header className="home-hero">
-        <h1>Pirotecnia</h1>
+        <h1>PiroMAD</h1>
         <p className="home-bajada">
           Tortas, cañas, baterías y todo para que la noche se vea. Catálogo
           mayorista y minorista.

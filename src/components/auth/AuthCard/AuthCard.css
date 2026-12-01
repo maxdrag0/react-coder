@@ -46,12 +46,6 @@
     line-height: 1.1;
     color: var(--text);
   }
-
-  .auth-marca-bajada {
-    margin: 0;
-    max-width: 22rem;
-    color: var(--text-suave);
-  }
 }
 
 @media (prefers-reduced-transparency: reduce) {

@@ -20,7 +20,19 @@ import { fotosDe } from "@/constants/fotos";
   el problema.
 */
 
-const OPCIONALES = UNIDADES.filter((u) => u.clave !== "unitario");
+/*
+  Las tres formas de venta se cargan igual: se tilda que el producto se
+  vende asi y recien ahi aparece el precio.
+
+  La unidad era un campo suelto siempre visible, y para decir "esto no se
+  vende por unidad" habia que dejarlo vacio —y antes de eso, poner 0—
+  mientras que para las otras alcanzaba con no tildarlas. Dos maneras de
+  decir lo mismo en el mismo formulario.
+
+  La cantidad que trae sigue siendo solo de display y bulto: una unidad
+  trae una unidad.
+*/
+const CON_CANTIDAD = UNIDADES.filter((u) => u.clave !== "unitario");
 
 /*
   Un producto con modelos no tiene precio propio: vive en cada modelo. Las tres
@@ -31,7 +43,6 @@ const SIN_PRECIO = Object.fromEntries(UNIDADES.map((u) => [u.clave, null]));
 export const PRODUCTO_VACIO = {
   codigo: "",
   name: "",
-  price: "",
   presentaciones: {},
   conModelos: false,
   modelos: [],
@@ -63,7 +74,7 @@ const textoOpcional = (v) => v?.trim() || null;
 */
 const presentacionesAlFormulario = (pres) => {
   const form = {};
-  for (const u of OPCIONALES) {
+  for (const u of UNIDADES) {
     form[u.clave] = {
       activa: Boolean(pres[u.clave]),
       precio: pres[u.clave]?.precio ?? "",
@@ -115,7 +126,6 @@ export const aFormulario = (p) => {
     // Se guarda el original para poder detectar el cambio al guardar.
     codigoOriginal: p.codigo,
     name: p.nombre ?? p.name ?? "",
-    price: pres.unitario?.precio ?? "",
     presentaciones: presentacionesAlFormulario(pres),
     fotos: fotosDe(p),
     archivosNuevos: [],
@@ -139,7 +149,7 @@ export const aFormulario = (p) => {
   Las claves que no se venden van en null y NO se omiten: ver el comentario de
   arriba sobre el merge profundo.
 */
-const presentacionesDeFormulario = (mapa, precioUnitario) => {
+const presentacionesDeFormulario = (mapa) => {
   /*
     El precio por unidad vacio significa que NO se vende por unidad. Es el
     caso de las bengalas de humo, que se venden solo por display.
@@ -153,16 +163,22 @@ const presentacionesDeFormulario = (mapa, precioUnitario) => {
     merge profundo de Firestore conservaria el precio que ya estaba guardado
     y el producto se seguiria vendiendo por unidad.
   */
-  const salida = {
-    unitario: precioUnitario > 0 ? { precio: precioUnitario } : null,
-  };
+  const salida = {};
 
-  for (const u of OPCIONALES) {
+  for (const u of UNIDADES) {
     const p = mapa?.[u.clave];
     const precio = p?.activa ? numeroOpcional(p.precio) : null;
 
+    if (precio === null || !(precio > 0)) {
+      salida[u.clave] = null;
+      continue;
+    }
+
+    // Una unidad trae una unidad: ese dato solo existe en display y bulto.
     salida[u.clave] =
-      precio === null ? null : { precio, unidades: numeroOpcional(p.unidades) };
+      u.clave === "unitario"
+        ? { precio }
+        : { precio, unidades: numeroOpcional(p.unidades) };
   }
 
   return salida;
@@ -198,10 +214,12 @@ const modelosDeFormulario = (form) => {
       descarta cualquier precio que no sea mayor a cero: la presentacion
       unitaria queda en null y la tienda no la ofrece.
     */
-    const presentaciones = presentacionesDeFormulario(
-      m.presentaciones,
-      numeroOpcional(m.precio) ?? 0,
-    );
+    const precio = numeroOpcional(m.precio) ?? 0;
+    const presentaciones = presentacionesDeFormulario({
+      ...m.presentaciones,
+      // El modelo sigue teniendo su precio por unidad en un campo propio.
+      unitario: { activa: precio > 0, precio },
+    });
 
     const vendible = UNIDADES.some((u) => presentaciones[u.clave]?.precio > 0);
     if (!vendible) continue;
@@ -236,10 +254,7 @@ const modelosDeFormulario = (form) => {
 export const sinNingunPrecio = (form) => {
   if (form?.conModelos) return modelosDeFormulario(form).length === 0;
 
-  const unitario = numeroOpcional(form?.price);
-  if (unitario > 0) return false;
-
-  return !OPCIONALES.some((u) => {
+  return !UNIDADES.some((u) => {
     const p = form?.presentaciones?.[u.clave];
     return p?.activa && numeroOpcional(p.precio) > 0;
   });
@@ -262,7 +277,7 @@ export const aFirestore = (form) => {
     presentaciones:
       modelos.length > 0
         ? SIN_PRECIO
-        : presentacionesDeFormulario(form.presentaciones, Number(form.price)),
+        : presentacionesDeFormulario(form.presentaciones),
     modelos,
     categoria: form.category,
     descripcion: form.description ?? "",

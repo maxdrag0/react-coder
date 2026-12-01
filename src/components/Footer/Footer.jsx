@@ -34,7 +34,7 @@ const Footer = () => {
       <div className="pie-inner contenedor">
         <div className="pie-marca">
           <Sparkles size={20} className="pie-estrella" aria-hidden="true" />
-          <p className="pie-nombre">Pirotecnia</p>
+          <p className="pie-nombre">PiroMAD</p>
           <p className="pie-bajada">Catálogo mayorista y minorista.</p>
         </div>
 
@@ -84,7 +84,7 @@ const Footer = () => {
 
       <div className="pie-legal contenedor">
         {/* El año se calcula: un año escrito a mano queda viejo en enero. */}
-        <p>© {new Date().getFullYear()} Pirotecnia</p>
+        <p>© {new Date().getFullYear()} PiroMAD</p>
         <p>
           La venta de pirotecnia está sujeta a la normativa de cada municipio.
         </p>

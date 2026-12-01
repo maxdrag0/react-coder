@@ -32,7 +32,7 @@ const Campo = ({ id, etiqueta, ayuda, ancho = false, children, ...props }) => (
  * precios y mentia: un display de $15.000 con unidad a $8.000 mostraba
  * "2 unidades" cuando traia 5.
  */
-const Presentacion = ({ clave, etiqueta, valores, onCampo }) => {
+const Presentacion = ({ clave, etiqueta, valores, onCampo, conCantidad }) => {
   const activa = Boolean(valores.activa);
 
   return (
@@ -60,22 +60,24 @@ const Presentacion = ({ clave, etiqueta, valores, onCampo }) => {
               required
             />
           </div>
-          <div className="campo">
-            <label htmlFor={`pres-${clave}-unidades`}>
-              Cuántas unidades trae
-            </label>
-            <input
-              id={`pres-${clave}-unidades`}
-              className="campo-control"
-              type="number"
-              min="2"
-              value={valores.unidades ?? ""}
-              onChange={(e) => onCampo(clave, "unidades", e.target.value)}
-            />
-            <small className="campo-ayuda">
-              Si lo dejás vacío, la tienda no muestra ninguna cantidad.
-            </small>
-          </div>
+          {conCantidad && (
+            <div className="campo">
+              <label htmlFor={`pres-${clave}-unidades`}>
+                Cuántas unidades trae
+              </label>
+              <input
+                id={`pres-${clave}-unidades`}
+                className="campo-control"
+                type="number"
+                min="2"
+                value={valores.unidades ?? ""}
+                onChange={(e) => onCampo(clave, "unidades", e.target.value)}
+              />
+              <small className="campo-ayuda">
+                Si lo dejás vacío, la tienda no muestra ninguna cantidad.
+              </small>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -230,27 +232,21 @@ const ProductoModal = ({
               />
             ) : (
               <>
-                {/* Vacio significa que NO se vende por unidad, y es el caso
-                    de las bengalas de humo: van por display y nada mas.
-                    Antes era obligatorio y la unica salida era poner 0, que
-                    ademas dejaba la card sin precio. */}
-                <Campo
-                  id="p-precio"
-                  etiqueta="Precio por unidad"
-                  type="number"
-                  min="0"
-                  value={producto.price}
-                  onChange={cambiar("price")}
-                  ayuda="Dejalo vacío si este producto no se vende por unidad."
-                />
+                {/* Las tres formas de venta se cargan igual: se tilda que el
+                    producto se vende asi y recien ahi aparece el precio.
 
-                {UNIDADES.filter((u) => u.clave !== "unitario").map((u) => (
+                    La unidad era un campo suelto siempre visible, y para
+                    decir "esto no se vende por unidad" habia que dejarlo
+                    vacio —y antes de eso, poner 0— mientras que para las
+                    otras alcanzaba con no tildarlas. */}
+                {UNIDADES.map((u) => (
                   <Presentacion
                     key={u.clave}
                     clave={u.clave}
                     etiqueta={u.etiqueta}
                     valores={producto.presentaciones?.[u.clave] ?? {}}
                     onCampo={onPresentacion}
+                    conCantidad={u.clave !== "unitario"}
                   />
                 ))}
               </>

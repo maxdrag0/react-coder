@@ -5,15 +5,18 @@ import {
   PRODUCTO_VACIO,
 } from "../../src/pages/Admin/mapearProducto";
 
-// Un formulario como lo deja el modal: el unitario en `price` y las
-// opcionales con su casilla.
+// Un formulario como lo deja el modal: las TRES formas de venta con su
+// casilla, la unidad incluida.
 const form = (extra = {}) => ({
   ...PRODUCTO_VACIO,
   codigo: "A12",
   name: "Torta 100 tiros",
   category: "Tortas",
-  price: "8000",
   ...extra,
+  presentaciones: {
+    unitario: { activa: true, precio: "8000" },
+    ...extra.presentaciones,
+  },
 });
 
 const conDisplayYBulto = form({
@@ -180,7 +183,10 @@ describe("aFormulario: leer un producto existente", () => {
     };
     const f = aFormulario(viejo);
     expect(f.name).toBe("Petardo");
-    expect(f.price).toBe(300);
+    expect(f.presentaciones.unitario).toMatchObject({
+      activa: true,
+      precio: 300,
+    });
     expect(f.category).toBe("Petardos");
     expect(f.image).toBe("https://x.test/f.jpg");
     expect(f.presentaciones.bulto.activa).toBe(true);
@@ -359,7 +365,10 @@ describe("aFormulario: el precio unitario sale de las presentaciones", () => {
       nombre: "Torta 100 tiros",
       presentaciones: { unitario: { precio: 8000 } },
     };
-    expect(aFormulario(migrado).price).toBe(8000);
+    expect(aFormulario(migrado).presentaciones.unitario).toMatchObject({
+      activa: true,
+      precio: 8000,
+    });
   });
 
   it("abrir y guardar un producto migrado no le toca los precios", () => {
@@ -392,7 +401,7 @@ describe("aFormulario: el precio unitario sale de las presentaciones", () => {
         },
       ],
     };
-    expect(aFormulario(deModelos).price).toBe("");
+    expect(aFormulario(deModelos).presentaciones.unitario.activa).toBe(false);
   });
 });
 

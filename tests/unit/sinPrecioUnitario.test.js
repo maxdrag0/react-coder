@@ -127,8 +127,8 @@ describe("el formulario del panel", () => {
     */
     const datos = aFirestore(
       form({
-        price: "",
         presentaciones: {
+          unitario: { activa: false, precio: "" },
           display: { activa: true, precio: "15250", unidades: "5" },
         },
       }),
@@ -143,25 +143,34 @@ describe("el formulario del panel", () => {
   it("la clave unitaria viaja igual, en null", () => {
     // Si se omitiera, el merge profundo de Firestore conservaría el precio
     // por unidad que estaba guardado y el producto seguiría vendiéndose así.
-    const datos = aFirestore(form({ price: "" }));
+    const datos = aFirestore(
+      form({ presentaciones: { unitario: { activa: false, precio: "" } } }),
+    );
     expect("unitario" in datos.presentaciones).toBe(true);
     expect(datos.presentaciones.unitario).toBeNull();
   });
 
   it("un cero también significa que no se vende por unidad", () => {
-    const datos = aFirestore(form({ price: "0" }));
+    const datos = aFirestore(
+      form({ presentaciones: { unitario: { activa: true, precio: "0" } } }),
+    );
     expect(datos.presentaciones.unitario).toBeNull();
   });
 
   it("sigue guardando el precio cuando lo hay", () => {
-    const datos = aFirestore(form({ price: "380" }));
+    const datos = aFirestore(
+      form({ presentaciones: { unitario: { activa: true, precio: "380" } } }),
+    );
     expect(datos.presentaciones.unitario).toEqual({ precio: 380 });
   });
 
   it("al reabrirlo, el campo queda vacío y no en cero", () => {
     // Un 0 en el campo invita a dejarlo, y un 0 guardado es un precio que
     // la tienda descarta en silencio.
-    expect(aFormulario(soloDisplay).price).toBe("");
+    expect(aFormulario(soloDisplay).presentaciones.unitario).toMatchObject({
+      activa: false,
+      precio: "",
+    });
   });
 });
 

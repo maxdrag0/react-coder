@@ -141,6 +141,55 @@ describe("aCsvPresupuesto", () => {
   });
 });
 
+describe("aCsvPresupuesto con descuento", () => {
+  /*
+    Si hay descuento, el documento lo DICE: tres renglones al pie —subtotal,
+    descuento, total—, porque un total más bajo sin explicación obliga a la
+    persona a rehacer la cuenta para entender qué pasó.
+
+    Si no hay, no se menciona. Un "Descuento: 0%" al pie de un presupuesto
+    es una pregunta que nadie hizo.
+  */
+  const conDescuento = (pct) => aCsvPresupuesto({ ...PEDIDO, descuento: pct }, ITEMS);
+
+  it("muestra el subtotal antes de descontar", () => {
+    expect(lineas(conDescuento(10)).some((l) => l.startsWith("Subtotal"))).toBe(
+      true,
+    );
+  });
+
+  it("dice qué porcentaje se descontó", () => {
+    expect(conDescuento(10)).toMatch(/Descuento.*10/);
+  });
+
+  it("y el total ya descontado va al final", () => {
+    // 76.600 - 10% = 68.940
+    const filas = lineas(conDescuento(10));
+    expect(filas[filas.length - 1]).toBe("TOTAL;;;68940");
+  });
+
+  it("el renglón del descuento lleva el monto cedido", () => {
+    // 76.600 - 68.940 = 7.660
+    expect(conDescuento(10)).toMatch(/7660/);
+  });
+
+  it("SIN descuento no lo menciona", () => {
+    const csv = aCsvPresupuesto(PEDIDO, ITEMS);
+    expect(csv).not.toMatch(/descuento/i);
+    expect(csv).not.toMatch(/subtotal/i);
+  });
+
+  it("un descuento en cero es lo mismo que no tener", () => {
+    expect(conDescuento(0)).not.toMatch(/descuento/i);
+  });
+
+  it("un descuento inválido no se inventa", () => {
+    // Lo que no es un número es cero: cobrar de menos no se nota hasta
+    // cerrar la caja.
+    expect(conDescuento("diez")).not.toMatch(/descuento/i);
+  });
+});
+
 describe("nombreDePresupuesto", () => {
   it("lleva el número de pedido y la fecha", () => {
     const nombre = nombreDePresupuesto(PEDIDO, new Date("2026-12-02T10:00:00"));

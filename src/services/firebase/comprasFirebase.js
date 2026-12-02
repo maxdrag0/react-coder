@@ -6,14 +6,20 @@ import {
   orderBy,
   where,
   doc,
+  setDoc,
   updateDoc,
 } from "firebase/firestore";
 import { db } from "../../utils/firebase";
 
 /*
-  `crearCompra` se fue: las ordenes las crea api/orden.js con el Admin SDK.
-  Las reglas pasaron `compras.create` a false, asi que una escritura desde el
-  cliente ahora falla, y dejar la funcion invitaria a volver a usarla.
+  LOS PEDIDOS DE UN CLIENTE los crea api/orden.js con el Admin SDK, y las
+  reglas no dejan que el navegador los cree: es lo que impide que alguien
+  mande un pedido con el total que quiera.
+
+  EL PEDIDO QUE CARGA EL ADMIN A MANO es otra cosa. Las reglas lo permiten
+  —`create: if isAdmin()`— y no le dan ningun poder nuevo: con `update` ya
+  podia escribir cualquier total sobre cualquier pedido. Para eso esta
+  `crearPedidoManual`, que es el unico camino de creacion desde el panel.
 */
 
 export const obtenerTodasLasCompras = async () => {
@@ -53,6 +59,26 @@ export const obtenerCompraPorId = async (id) => {
     return snap.exists() ? { id: snap.id, ...snap.data() } : null;
   } catch (error) {
     console.error("Error al leer la compra:", error);
+    throw error;
+  }
+};
+
+/**
+ * Crea el pedido que el admin carga a mano.
+ *
+ * El id lo elige quien llama —`idDePedidoManual`— y NO lo genera Firestore:
+ * un id con prefijo se reconoce en la tabla, y tenerlo antes de escribir es
+ * lo que permite navegar a la pantalla de gestionar sin volver a consultar.
+ *
+ * `setDoc` sin merge: es un documento nuevo. Un merge escondería el caso de
+ * un id repetido en vez de pisarlo, que es peor.
+ */
+export const crearPedidoManual = async (id, pedido) => {
+  try {
+    await setDoc(doc(db, "compras", id), pedido);
+    return id;
+  } catch (error) {
+    console.error("Error al crear el pedido a mano:", error);
     throw error;
   }
 };

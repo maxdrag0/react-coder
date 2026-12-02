@@ -44,11 +44,17 @@ import TablaMensajes from "./TablaMensajes";
 import ModoPrecios from "./ModoPrecios";
 import RecargoEditor from "./RecargoEditor";
 import ListaPreciosPanel from "./ListaPrecios/ListaPreciosPanel";
+import PanelClientes from "./Clientes/PanelClientes";
 import BarraSeleccion from "./BarraSeleccion";
 import FiltrosPedidos from "./FiltrosPedidos";
 import Confirmar from "../../components/common/Confirmar/Confirmar";
 import { useConfirmacion } from "../../hooks/useConfirmacion";
-import { filtrarPedidos, contarPorEstado, ABIERTOS } from "./filtrarPedidos";
+import {
+  filtrarPedidos,
+  contarPorEstado,
+  ABIERTOS,
+  TODOS,
+} from "./filtrarPedidos";
 import { descargarCsv } from "./exportarProductos";
 import { descargarPedidos } from "./exportarPedidos";
 import FiltrosProductosAdmin from "./FiltrosProductosAdmin";
@@ -64,6 +70,7 @@ import "./AdminDashboard.css";
 const PESTANAS = [
   { clave: "productos", etiqueta: "Productos" },
   { clave: "pedidos", etiqueta: "Pedidos" },
+  { clave: "clientes", etiqueta: "Clientes" },
   { clave: "mensajes", etiqueta: "Mensajes" },
   { clave: "precios", etiqueta: "Precios" },
   { clave: "lista", etiqueta: "Subir lista" },
@@ -117,6 +124,9 @@ const AdminDashboard = () => {
 
   const [filtroEstado, setFiltroEstado] = useState(ABIERTOS);
   const [filtroTexto, setFiltroTexto] = useState("");
+  // Arranca en TODOS: separar es una decision que se toma al mirar, no un
+  // filtro que convenga tener puesto de entrada.
+  const [filtroTipo, setFiltroTipo] = useState(TODOS);
 
   useEffect(() => {
     if (!authLoading && !isAdmin) navigate("/");
@@ -537,8 +547,12 @@ const AdminDashboard = () => {
   };
 
   const pedidosFiltrados = useMemo(
-    () => filtrarPedidos(pedidos, { estado: filtroEstado, texto: filtroTexto }),
-    [pedidos, filtroEstado, filtroTexto],
+    () => filtrarPedidos(pedidos, {
+      estado: filtroEstado,
+      texto: filtroTexto,
+      tipo: filtroTipo,
+    }),
+    [pedidos, filtroEstado, filtroTexto, filtroTipo],
   );
   const cuentaPedidos = useMemo(() => contarPorEstado(pedidos), [pedidos]);
 
@@ -646,10 +660,28 @@ const AdminDashboard = () => {
               <Download size={18} />
               Descargar Excel
             </button>
+
+            {/*
+              Cargar a mano arranca por el CLIENTE y no por el pedido: un
+              pedido sin cliente no se puede atender —no hay a quién
+              llamar—, así que el primer paso es siempre elegir a la
+              persona. El botón lleva a la agenda, que es donde está.
+            */}
+            <button
+              type="button"
+              className="boton boton-primario"
+              onClick={() => setPestana("clientes")}
+              title="Para alguien que te escribió por fuera de la página"
+            >
+              <Plus size={18} />
+              Cargar un pedido a mano
+            </button>
           </div>
 
           <FiltrosPedidos
             estado={filtroEstado}
+            tipo={filtroTipo}
+            onTipo={setFiltroTipo}
             onEstado={setFiltroEstado}
             texto={filtroTexto}
             onTexto={setFiltroTexto}
@@ -665,6 +697,13 @@ const AdminDashboard = () => {
           </div>
         </>
       )}
+
+      {/*
+        Los pedidos se le pasan ya cargados: el panel los lee para la
+        pestaña de Pedidos, y volver a pedirlos seria la misma consulta del
+        historial entero por segunda vez.
+      */}
+      {pestana === "clientes" && <PanelClientes pedidos={pedidos} />}
 
       {pestana === "mensajes" && (
         <div className="admin-products">

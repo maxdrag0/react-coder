@@ -118,6 +118,55 @@ describe("estimadoDeHoy", () => {
     });
   });
 
+  it("respeta el precio que se escribió a mano", () => {
+    /*
+      ES LO QUE PASA CON UN PEDIDO CARGADO A MANO. Max lo cotiza renglón por
+      renglón en la pantalla de gestionar, y ese precio es el que le dijo al
+      cliente: recalcularlo con el catálogo le cambia el presupuesto que ya
+      mandó.
+
+      Un presupuesto que entró de verdad no tiene precio en el renglón, así
+      que para ese caso no cambia nada.
+    */
+    const cotizado = [renglon({ precioUnidad: 15000 })];
+    expect(estimadoDeHoy(pedido(cotizado), CATALOGO).total).toBe(30000);
+  });
+
+  it("mezcla: el cotizado manda, el resto sale del catálogo", () => {
+    // 2 x 15.000 escrito a mano + 1 x 12.000 del catálogo.
+    const mezcla = [
+      renglon({ precioUnidad: 15000 }),
+      renglon({ codigo: "B7", unidad: "display", modelo: "rojo", cantidad: 1 }),
+    ];
+    expect(estimadoDeHoy(pedido(mezcla), CATALOGO).total).toBe(42000);
+  });
+
+  it("un precio escrito en cero se respeta: puede ser un regalo", () => {
+    const regalo = [renglon({ precioUnidad: 0 })];
+    expect(estimadoDeHoy(pedido(regalo), CATALOGO).total).toBe(0);
+  });
+
+  it("y un renglón cotizado cuyo producto ya no está no queda incompleto", () => {
+    // Tiene precio: no hace falta el catálogo para nada.
+    const borrado = [renglon({ codigo: "NADA", precioUnidad: 5000 })];
+    expect(estimadoDeHoy(pedido(borrado), CATALOGO)).toEqual({
+      total: 10000,
+      completo: true,
+    });
+  });
+
+  it("aplica el descuento del presupuesto", () => {
+    // 20.000 - 10% = 18.000. El descuento es del presupuesto entero, no de
+    // un renglón: es lo que se cede para cerrar la venta.
+    const pedido = { presupuesto: true, items: [renglon()], descuento: 10 };
+    expect(estimadoDeHoy(pedido, CATALOGO).total).toBe(18000);
+  });
+
+  it("sin descuento el total no cambia", () => {
+    const pedido = { presupuesto: true, items: [renglon()], descuento: 0 };
+    expect(estimadoDeHoy(pedido, CATALOGO).total).toBe(20000);
+  });
+
   it("no explota con un pedido sin items", () => {
     expect(estimadoDeHoy({ presupuesto: true }, CATALOGO).total).toBeNull();
   });

@@ -4,7 +4,7 @@ import { formatearPrecio } from "../../utils/formatearPrecio";
 import { linkDeWhatsapp, mensajeDePedido } from "../../utils/mensajeWhatsapp";
 import { estadoDePedido, etiquetaDePedido } from "../../constants/estadoPedido";
 import { renglonDe } from "../../constants/renglon";
-import { esPresupuesto, precioDeHoy, estimadoDeHoy } from "./presupuesto";
+import { esPresupuesto, precioCotizado, estimadoDeHoy } from "./presupuesto";
 
 /*
   Una fila de la tabla es para MIRAR.
@@ -107,8 +107,11 @@ const FilaPedido = ({ pedido, productos }) => {
       <td data-etiqueta="Items">
         <ul className="admin-items-pedido">
           {pedido.items?.map((item, i) => {
-            // En un presupuesto, al lado de cada renglon va lo que sale HOY.
-            const hoy = aCotizar ? precioDeHoy(item, productos ?? []) : null;
+            /*
+              Al lado de cada renglon, lo que se cotiza: el precio escrito
+              a mano si lo tiene, y si no el del catalogo de hoy.
+            */
+            const hoy = aCotizar ? precioCotizado(item, productos ?? []) : null;
 
             return (
               <li key={i}>

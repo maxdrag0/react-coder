@@ -1,4 +1,5 @@
 import { precioDe } from "@/constants/unidades";
+import { aplicarDescuento } from "@/constants/descuento";
 
 /*
   Lo que el panel necesita para cotizar un presupuesto.
@@ -35,6 +36,25 @@ export const precioDeHoy = (item, productos) => {
 };
 
 /**
+ * Lo que se cotiza por un renglón: el precio escrito a mano si lo tiene, y
+ * si no el del catálogo de hoy.
+ *
+ * El escrito a mano gana porque es lo que se le dijo al cliente. Pasa con
+ * los pedidos cargados a mano, que se cotizan renglón por renglón en la
+ * pantalla de gestionar: recalcularlos con el catálogo cambiaría el
+ * presupuesto que ya se mandó.
+ *
+ * Un presupuesto que entró de verdad no tiene precio en el renglón, así que
+ * para ese caso sigue valiendo el de hoy, que es el punto de todo esto.
+ *
+ * El cero cuenta como precio escrito: puede ser un regalo.
+ */
+export const precioCotizado = (item, productos) =>
+  typeof item?.precioUnidad === "number"
+    ? item.precioUnidad
+    : precioDeHoy(item, productos);
+
+/**
  * El total estimado con los precios de hoy.
  *
  * `completo` en false significa que algún renglón no se pudo cotizar. El
@@ -54,7 +74,7 @@ export const estimadoDeHoy = (pedido, productos) => {
   let completo = true;
 
   for (const item of items) {
-    const precio = precioDeHoy(item, mapa);
+    const precio = precioCotizado(item, mapa);
     if (precio === null) {
       completo = false;
       continue;
@@ -62,5 +82,10 @@ export const estimadoDeHoy = (pedido, productos) => {
     total += precio * (item.cantidad ?? 0);
   }
 
-  return { total, completo };
+  /*
+    El descuento es del presupuesto entero y no de un renglón: es lo que se
+    cede para cerrar la venta, decidido con una persona. Se aplica acá,
+    sobre el total, igual que en la cuenta del panel.
+  */
+  return { total: aplicarDescuento(total, pedido?.descuento) ?? total, completo };
 };

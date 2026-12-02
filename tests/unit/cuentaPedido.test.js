@@ -141,3 +141,59 @@ describe("cuentaDe", () => {
     expect(cuentaDe(undefined, PUBLICADOS, COSTOS).costo).toBe(0);
   });
 });
+
+describe("cuentaDe con descuento", () => {
+  /*
+    EL DESCUENTO SALE DE TU MARGEN, no del proveedor.
+
+    Es lo que importa de mostrarlo acá: ceder un 20% para cerrar la venta
+    puede dejar la diferencia en nada, y eso hay que verlo ANTES de
+    prometerlo, no al cerrar la caja.
+  */
+  const conDescuento = (pct) =>
+    cuentaDe(
+      { items: [renglon({ precioUnidad: 13500 })], descuento: pct },
+      PUBLICADOS,
+      COSTOS,
+    );
+
+  it("baja lo que paga el cliente", () => {
+    // 27.000 - 10% = 24.300
+    expect(conDescuento(10).pagina).toBe(24300);
+  });
+
+  it("el costo NO cambia: lo que cedés es tuyo", () => {
+    expect(conDescuento(10).costo).toBe(20000);
+  });
+
+  it("y la diferencia se achica", () => {
+    // 24.300 - 20.000 = 4.300, contra 7.000 sin descuento.
+    expect(conDescuento(10).diferencia).toBe(4300);
+  });
+
+  it("el porcentaje de ganancia se recalcula sobre lo que queda", () => {
+    // 4.300 sobre 20.000 = 21,5% -> 22%
+    expect(conDescuento(10).porcentaje).toBe(22);
+  });
+
+  it("un descuento que te deja perdiendo da una diferencia negativa", () => {
+    /*
+      No se recorta a cero: una venta a pérdida tiene que verse como lo que
+      es. 27.000 - 50% = 13.500, contra 20.000 de costo.
+    */
+    expect(conDescuento(50).diferencia).toBe(-6500);
+  });
+
+  it("sin descuento es exactamente lo de antes", () => {
+    expect(conDescuento(0).pagina).toBe(27000);
+    expect(conDescuento(undefined).pagina).toBe(27000);
+  });
+
+  it("guarda el descuento aplicado, para poder mostrarlo", () => {
+    expect(conDescuento(10).descuento).toBe(10);
+  });
+
+  it("y el total sin descontar, que es contra lo que se compara", () => {
+    expect(conDescuento(10).paginaSinDescuento).toBe(27000);
+  });
+});

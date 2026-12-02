@@ -1,6 +1,13 @@
 import { useEffect, useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Plus, Save, FileDown } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  Save,
+  FileDown,
+  CheckCircle2,
+  Printer,
+} from "lucide-react";
 import {
   obtenerCompraPorId,
   actualizarCompra,
@@ -11,6 +18,13 @@ import { ESTADOS_PEDIDO, estadoDePedido } from "@/constants/estadoPedido";
 import { formatearPrecio } from "@/utils/formatearPrecio";
 import { costoDe, cuentaDe } from "./cuentaPedido";
 import { descargarPresupuesto } from "./exportarPresupuesto";
+import { esPresupuesto } from "./presupuesto";
+import { confirmarPresupuesto } from "./confirmarPresupuesto";
+import {
+  descuentoValido,
+  hayDescuento,
+  aplicarDescuento,
+} from "@/constants/descuento";
 import {
   cambiarCantidad,
   normalizarCantidad,
@@ -21,6 +35,7 @@ import {
   totalDe,
 } from "./editarRenglones";
 import FilaGestion from "./FilaGestion";
+import PresupuestoImprimible from "./PresupuestoImprimible";
 import "./GestionarPedido.css";
 
 /*
@@ -51,6 +66,12 @@ const GestionarPedido = () => {
   const [cargando, setCargando] = useState(true);
 
   const [items, setItems] = useState([]);
+  /*
+    El descuento es del pedido entero: un porcentaje sobre el total, que es
+    lo que se cede para cerrar la venta. Vive acá y no en el catálogo porque
+    es un acuerdo con una persona, no un precio nuevo para todos.
+  */
+  const [descuento, setDescuento] = useState("");
   const [nota, setNota] = useState("");
   const [estado, setEstado] = useState("nuevo");
   const [aAgregar, setAAgregar] = useState("");
@@ -76,6 +97,7 @@ const GestionarPedido = () => {
         setProductos(catalogo?.items ?? []);
         setCostos(costosActuales ?? new Map());
         setItems(compra?.items ?? []);
+        setDescuento(String(descuentoValido(compra?.descuento) || ""));
         setNota(compra?.nota ?? "");
         setEstado(estadoDePedido(compra ?? {}));
       })
@@ -88,8 +110,8 @@ const GestionarPedido = () => {
   }, [id]);
 
   const cuenta = useMemo(
-    () => cuentaDe({ items }, productos, costos),
-    [items, productos, costos],
+    () => cuentaDe({ items, descuento }, productos, costos),
+    [items, descuento, productos, costos],
   );
 
   /*
@@ -99,7 +121,9 @@ const GestionarPedido = () => {
     quedaría encendido desde el primer clic aunque se vuelva atrás.
   */
   const hayCambios =
-    pedido !== null && JSON.stringify(items) !== JSON.stringify(pedido.items);
+    pedido !== null &&
+    (JSON.stringify(items) !== JSON.stringify(pedido.items) ||
+      descuentoValido(descuento) !== descuentoValido(pedido.descuento));
 
   const productoPorCodigo = (codigo) =>
     productos.find((p) => p.codigo === codigo);
@@ -115,17 +139,54 @@ const GestionarPedido = () => {
 
   const guardarRenglones = async () => {
     setGuardando(true);
+    const pct = descuentoValido(descuento);
     await guardarCampos({
       items,
-      total: totalDe(items),
+      /*
+        El total guardado es el que la persona va a pagar, o sea con el
+        descuento puesto: es el número que se lee en la tabla y en el
+        Excel.
+      */
+      total: aplicarDescuento(totalDe(items), pct) ?? totalDe(items),
+      descuento: pct,
       /*
         Queda escrito que el pedido se tocó a mano: el total ya no es el que
         armó el cliente, y eso tiene que poder verse después.
       */
       editado: true,
     });
-    setPedido((actual) => ({ ...actual, items }));
+    setPedido((actual) => ({ ...actual, items, descuento: pct }));
     setGuardando(false);
+  };
+
+  /*
+    Confirmar un presupuesto NO crea otro pedido: congela los precios en
+    este. Un presupuesto flota con los precios de hoy —se cotiza recién al
+    contactar—; un pedido tiene un precio acordado que no se mueve solo.
+
+    Dos documentos serían dos ids para la misma venta, dos historiales que
+    pueden divergir, y los dos apareciendo en "Mis pedidos" del cliente.
+  */
+  const confirmar = async () => {
+    setError("");
+    try {
+      const campos = confirmarPresupuesto(
+        items,
+        productos,
+        descuentoValido(descuento),
+      );
+      setGuardando(true);
+      await actualizarCompra(id, campos);
+      setPedido((actual) => ({ ...actual, ...campos }));
+      setItems(campos.items);
+      setEstado(campos.estado);
+    } catch (e) {
+      // El mensaje de confirmarPresupuesto nombra el renglón que falta
+      // cotizar: es lo que hay que ir a arreglar.
+      setError(e?.message ?? "No se pudo confirmar.");
+    } finally {
+      setGuardando(false);
+    }
   };
 
   const cambiarEstado = (valor) => {
@@ -187,7 +248,7 @@ const GestionarPedido = () => {
         </label>
       </header>
 
-      <section className="gestion-cliente">
+      <section className="gestion-cliente" data-testid="cliente">
         <strong>{pedido.buyer?.name || "—"}</strong>
         <span>{pedido.buyer?.email}</span>
         <span>{pedido.buyer?.telefono}</span>
@@ -298,6 +359,31 @@ const GestionarPedido = () => {
 
       {/* Las tres cuentas juntas: lo que costó, lo que se cobra y lo que
           queda. La diferencia es el dato por el que existe esta pantalla. */}
+      {/*
+        El descuento va JUNTO a la cuenta y no en otra parte de la pantalla:
+        lo que importa de ponerlo es ver al instante cómo queda la
+        diferencia. Ceder un 20% puede dejarla en nada.
+      */}
+      <div className="gestion-descuento">
+        <label htmlFor="gestion-descuento">Descuento</label>
+        <div className="gestion-descuento-campo">
+          <input
+            id="gestion-descuento"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            value={descuento}
+            onChange={(e) => setDescuento(e.target.value)}
+            placeholder="0"
+          />
+          <span aria-hidden="true">%</span>
+        </div>
+        <small className="campo-ayuda">
+          Sobre el total. Si lo dejás vacío, el presupuesto no lo menciona.
+        </small>
+      </div>
+
       <section className="gestion-cuenta" data-testid="cuenta">
         <div>
           <span>Costo</span>
@@ -306,6 +392,13 @@ const GestionarPedido = () => {
         <div>
           <span>Página</span>
           <strong>{formatearPrecio(cuenta.pagina) ?? "—"}</strong>
+          {/* Lo que era antes de descontar: sin eso, el número de al lado no
+              se puede leer. */}
+          {hayDescuento(descuento) && (
+            <small className="gestion-tachado">
+              {formatearPrecio(cuenta.paginaSinDescuento)}
+            </small>
+          )}
         </div>
         <div className="gestion-diferencia">
           <span>Diferencia</span>
@@ -340,12 +433,55 @@ const GestionarPedido = () => {
         <button
           type="button"
           className="boton boton-secundario"
-          onClick={() => descargarPresupuesto({ ...pedido, items }, items)}
+          onClick={() =>
+            descargarPresupuesto(
+              { ...pedido, items, descuento: descuentoValido(descuento) },
+              items,
+            )
+          }
           disabled={items.length === 0}
         >
           <FileDown size={18} />
-          Exportar presupuesto
+          Excel
         </button>
+
+        {/*
+          Y la hoja para mandar. El navegador la convierte en PDF con
+          "Guardar como PDF" en el diálogo de impresión: cien kilobytes
+          menos de librería y el mismo resultado en todos lados.
+        */}
+        <button
+          type="button"
+          className="boton boton-secundario"
+          onClick={() => window.print()}
+          disabled={items.length === 0}
+          title="Se abre el diálogo de impresión: elegí 'Guardar como PDF'"
+        >
+          <Printer size={18} />
+          Presupuesto PDF
+        </button>
+
+        {/*
+          Confirmar CONGELA los precios en este mismo pedido, no crea otro.
+          Solo aparece mientras es un presupuesto: después ya tiene su
+          precio acordado y volver a confirmarlo no significa nada.
+        */}
+        {esPresupuesto(pedido) && (
+          <button
+            type="button"
+            className="boton boton-primario"
+            onClick={confirmar}
+            disabled={items.length === 0 || guardando || hayCambios}
+            title={
+              hayCambios
+                ? "Guardá los cambios antes de confirmar"
+                : "Fija estos precios y pasa el presupuesto a pedido"
+            }
+          >
+            <CheckCircle2 size={18} />
+            Confirmar como pedido
+          </button>
+        )}
       </div>
 
       <section className="gestion-notas">
@@ -363,6 +499,17 @@ const GestionarPedido = () => {
           Se guarda sola al salir del campo.
         </small>
       </section>
+
+      {/*
+        No se ve en pantalla: existe para el botón de PDF, que abre el
+        diálogo de impresión. Toma los renglones como están acá, igual que
+        el Excel.
+      */}
+      <PresupuestoImprimible
+        pedido={pedido}
+        items={items}
+        descuento={descuentoValido(descuento)}
+      />
     </div>
   );
 };

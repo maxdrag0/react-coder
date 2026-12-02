@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import { ESTADOS_PEDIDO } from "@/constants/estadoPedido";
-import { ABIERTOS, TODOS } from "./filtrarPedidos";
+import { ABIERTOS, TODOS, PRESUPUESTOS, PEDIDOS } from "./filtrarPedidos";
 
 // "Abiertos" primero y por defecto: lo que el dueño quiere saber al entrar es
 // qué le falta hacer, no la lista histórica completa.
@@ -10,15 +10,48 @@ const CHIPS = [
   { clave: TODOS, etiqueta: "Todos" },
 ];
 
+/*
+  El tipo va en su propia fila y no mezclado con los estados: son dos
+  preguntas distintas —"qué me falta hacer" y "de qué tipo"— y un chip de
+  cada cosa en la misma fila se lee como si fueran excluyentes.
+
+  Se separan porque se atienden distinto: un presupuesto espera que lo
+  cotices, un pedido que lo despaches.
+*/
+const TIPOS = [
+  { clave: TODOS, etiqueta: "Todo" },
+  { clave: PRESUPUESTOS, etiqueta: "Presupuestos" },
+  { clave: PEDIDOS, etiqueta: "Pedidos" },
+];
+
 const FiltrosPedidos = ({
   estado,
   onEstado,
+  tipo = TODOS,
+  onTipo,
   texto,
   onTexto,
   cuenta,
   visibles,
 }) => (
   <div className="pedidos-filtros">
+    {onTipo && (
+      <div className="pedidos-chips" role="group" aria-label="Presupuestos o pedidos">
+        {TIPOS.map((t) => (
+          <button
+            key={t.clave}
+            type="button"
+            className={`pedidos-chip ${tipo === t.clave ? "activo" : ""}`}
+            onClick={() => onTipo(t.clave)}
+            aria-pressed={tipo === t.clave}
+          >
+            {t.etiqueta}
+            <span className="pedidos-chip-cuenta">{cuenta[t.clave] ?? 0}</span>
+          </button>
+        ))}
+      </div>
+    )}
+
     <div className="pedidos-chips" role="group" aria-label="Filtrar por estado">
       {CHIPS.map((c) => (
         <button

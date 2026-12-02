@@ -1,5 +1,10 @@
 import { nombreDeItem } from "@/constants/renglon";
 import { UNIDADES } from "@/constants/unidades";
+import {
+  descuentoValido,
+  hayDescuento,
+  aplicarDescuento,
+} from "@/constants/descuento";
 
 /*
   El presupuesto para mandarle al cliente.
@@ -95,7 +100,31 @@ export const aCsvPresupuesto = (pedido, items = []) => {
     "",
   ];
 
-  const cierre = [fila(["TOTAL", "", "", total])];
+  /*
+    EL DESCUENTO, SI HAY.
+
+    Tres renglones al pie —subtotal, descuento, total— porque un total más
+    bajo sin explicación obliga a la persona a rehacer la cuenta para
+    entender qué pasó.
+
+    Si no hay, no se menciona: un "Descuento: 0%" al pie de un presupuesto
+    es una pregunta que nadie hizo.
+  */
+  const descuento = descuentoValido(pedido?.descuento);
+  const cierre = [];
+
+  if (hayDescuento(descuento)) {
+    const conDescuento = aplicarDescuento(total, descuento) ?? total;
+    cierre.push(
+      fila(["Subtotal", "", "", total]),
+      // El monto cedido y no solo el porcentaje: es el número que la
+      // persona quiere ver.
+      fila([`Descuento ${descuento}%`, "", "", -(total - conDescuento)]),
+      fila(["TOTAL", "", "", conDescuento]),
+    );
+  } else {
+    cierre.push(fila(["TOTAL", "", "", total]));
+  }
 
   /*
     Un total que deja renglones afuera en silencio cotiza de menos. Si falta

@@ -152,3 +152,42 @@
   font-size: var(--t-sm);
   font-weight: 500;
 }
+
+/*
+  El descuento: va pegado a la cuenta, porque lo que importa de ponerlo es
+  ver al instante como queda la diferencia.
+*/
+.gestion-descuento {
+  display: grid;
+  gap: var(--e-2);
+  justify-items: start;
+}
+
+.gestion-descuento label {
+  font-weight: 600;
+}
+
+.gestion-descuento-campo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+/* Ancho fijo: son dos digitos y un signo, no un campo de texto. */
+.gestion-descuento-campo input {
+  width: 5.5rem;
+  padding: var(--e-2) var(--e-3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface-alto);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-control);
+}
+
+/* Lo que valia antes de descontar. Tachado y chico: es contexto, no el dato. */
+.gestion-tachado {
+  display: block;
+  color: var(--text-suave);
+  text-decoration: line-through;
+}

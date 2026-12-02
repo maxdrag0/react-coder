@@ -1,0 +1,142 @@
+/*
+  El presupuesto imprimible.
+
+  EN PANTALLA NO EXISTE: se muestra solo al imprimir, y al imprimir se
+  esconde todo lo demás. El truco es `visibility` y no `display`, porque
+  esconder con display a los ancestros borraría también a este bloque, que
+  vive adentro de la pantalla de gestionar.
+*/
+.presupuesto-print {
+  display: none;
+}
+
+@media print {
+  /* Nada de la aplicación se imprime... */
+  body * {
+    visibility: hidden;
+  }
+
+  /* ...salvo este bloque y lo que tiene adentro. */
+  .presupuesto-print,
+  .presupuesto-print * {
+    visibility: visible;
+  }
+
+  .presupuesto-print {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 0;
+    /*
+      Negro sobre blanco y no los colores de la app: el modo oscuro saldría
+      con el fondo lleno de tinta, y una hoja así no se le manda a nadie.
+    */
+    color: #000;
+    background: #fff;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  .presupuesto-print header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 8pt;
+    border-bottom: 2pt solid #000;
+  }
+
+  .presupuesto-print h1 {
+    margin: 0;
+    font-size: 20pt;
+    letter-spacing: 0.04em;
+  }
+
+  .presupuesto-print header p {
+    margin: 0;
+    font-size: 11pt;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .presupuesto-print-datos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4pt 24pt;
+    margin: 12pt 0 16pt;
+    font-size: 10pt;
+  }
+
+  .presupuesto-print-datos dt {
+    display: inline;
+    font-weight: bold;
+  }
+
+  .presupuesto-print-datos dt::after {
+    content: ": ";
+  }
+
+  .presupuesto-print-datos dd {
+    display: inline;
+    margin: 0;
+  }
+
+  .presupuesto-print table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+
+  .presupuesto-print th,
+  .presupuesto-print td {
+    padding: 5pt 4pt;
+    text-align: left;
+    border-bottom: 0.5pt solid #999;
+  }
+
+  /* Los números a la derecha: es como se lee una columna que suma. */
+  .presupuesto-print td:nth-child(2),
+  .presupuesto-print td:nth-child(3),
+  .presupuesto-print td:nth-child(4),
+  .presupuesto-print tfoot td {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .presupuesto-print thead th {
+    border-bottom: 1pt solid #000;
+  }
+
+  .presupuesto-print tfoot th {
+    text-align: right;
+  }
+
+  .presupuesto-print-total th,
+  .presupuesto-print-total td {
+    font-size: 12pt;
+    font-weight: bold;
+    border-top: 1pt solid #000;
+    border-bottom: none;
+  }
+
+  .presupuesto-print-aviso {
+    margin-top: 10pt;
+    font-size: 9pt;
+    font-style: italic;
+  }
+
+  .presupuesto-print footer {
+    margin-top: 24pt;
+    font-size: 8pt;
+    color: #333;
+  }
+
+  /* Que no se corte un renglón a la mitad entre dos hojas. */
+  .presupuesto-print tr {
+    break-inside: avoid;
+  }
+
+  @page {
+    margin: 16mm;
+  }
+}

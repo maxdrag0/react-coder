@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   filtrarPedidos,
   contarPorEstado,
+  PRESUPUESTOS,
+  PEDIDOS,
+  TODOS,
 } from "../../src/pages/Admin/filtrarPedidos";
 
 const pedido = (id, extra = {}) => ({
@@ -37,6 +40,60 @@ describe("filtrarPedidos: por estado", () => {
       "ORD-1",
       "ORD-4",
     ]);
+  });
+
+  it("'presupuestos' deja solo los que esperan un precio", () => {
+    /*
+      ES LA SEPARACION QUE PEDIA LA PANTALLA. Un presupuesto y un pedido se
+      atienden distinto: uno espera que lo cotices, el otro que lo
+      despaches. Mezclados en una sola lista, lo que falta cotizar se
+      pierde entre los pedidos cerrados.
+    */
+    const mezcla = [
+      { id: "1", presupuesto: true, estado: "nuevo" },
+      { id: "2", presupuesto: false, estado: "nuevo" },
+      // Un pedido viejo, de antes de que existiera el campo.
+      { id: "3", estado: "pagado" },
+    ];
+
+    expect(
+      filtrarPedidos(mezcla, { tipo: PRESUPUESTOS }).map((p) => p.id),
+    ).toEqual(["1"]);
+  });
+
+  it("'pedidos' deja los demas, incluidos los viejos sin el campo", () => {
+    const mezcla = [
+      { id: "1", presupuesto: true },
+      { id: "2", presupuesto: false },
+      { id: "3" },
+    ];
+
+    expect(filtrarPedidos(mezcla, { tipo: PEDIDOS }).map((p) => p.id)).toEqual([
+      "2",
+      "3",
+    ]);
+  });
+
+  it("sin tipo vienen los dos", () => {
+    const mezcla = [{ id: "1", presupuesto: true }, { id: "2" }];
+    expect(filtrarPedidos(mezcla, {})).toHaveLength(2);
+    expect(filtrarPedidos(mezcla, { tipo: TODOS })).toHaveLength(2);
+  });
+
+  it("el tipo se combina con el estado y con el texto", () => {
+    const mezcla = [
+      { id: "1", presupuesto: true, estado: "nuevo", buyer: { name: "Ana" } },
+      { id: "2", presupuesto: true, estado: "pagado", buyer: { name: "Ana" } },
+      { id: "3", presupuesto: true, estado: "nuevo", buyer: { name: "Beto" } },
+    ];
+
+    expect(
+      filtrarPedidos(mezcla, {
+        tipo: PRESUPUESTOS,
+        estado: "nuevo",
+        texto: "ana",
+      }).map((p) => p.id),
+    ).toEqual(["1"]);
   });
 
   it("el estado 'abiertos' junta todo lo que pide atencion", () => {
@@ -100,6 +157,18 @@ describe("filtrarPedidos: estado y texto juntos", () => {
 });
 
 describe("contarPorEstado", () => {
+  it("cuenta los presupuestos aparte", () => {
+    // Son dos cosas distintas de atender: un presupuesto espera un precio,
+    // un pedido espera que lo despachen.
+    const cuenta = contarPorEstado([
+      { id: "1", presupuesto: true },
+      { id: "2", presupuesto: false },
+      { id: "3" },
+    ]);
+    expect(cuenta[PRESUPUESTOS]).toBe(1);
+    expect(cuenta[PEDIDOS]).toBe(2);
+  });
+
   it("cuenta cuantos hay en cada estado, para los chips", () => {
     const cuenta = contarPorEstado(LISTA);
     expect(cuenta.nuevo).toBe(2);

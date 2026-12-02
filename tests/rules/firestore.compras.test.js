@@ -98,14 +98,24 @@ describe("compras - creación: cerrada al cliente", () => {
     await assertFails(addDoc(collection(anon.firestore(), "compras"), orden("ana")));
   });
 
-  it("NIEGA que un admin cree un pedido desde el cliente", async () => {
-    // El panel no crea pedidos: los crea el servidor. Si el admin pudiera,
-    // habria dos caminos de creacion y uno sin validar.
+  it("DEJA que el admin cree un pedido desde el panel", async () => {
+    /*
+      Esto antes estaba cerrado, con el argumento de que habria dos caminos
+      de creacion y uno sin validar. El argumento no se sostiene: el admin
+      ya puede escribir cualquier total sobre cualquier pedido con `update`,
+      asi que cerrarle `create` no protegia nada, solo le impedia cargar a
+      mano el pedido de alguien que escribio por WhatsApp.
+
+      Lo que la validacion del servidor protege es el pedido que arma un
+      CLIENTE con su carrito, y eso sigue cerrado.
+    */
     const admin = env.authenticatedContext("max", {
       email: "max@mail.com",
       admin: true,
     });
-    await assertFails(addDoc(collection(admin.firestore(), "compras"), orden("max")));
+    await assertSucceeds(
+      addDoc(collection(admin.firestore(), "compras"), orden("max")),
+    );
   });
 });
 

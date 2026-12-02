@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
 import { db } from "@/utils/firebase";
 
 /*
@@ -23,4 +23,16 @@ export const obtenerPerfil = async (uid) => {
  */
 export const actualizarPerfil = async (uid, campos) => {
   await setDoc(refDe(uid), campos, { merge: true });
+};
+
+/**
+ * Todas las cuentas, para la agenda del panel. Solo el admin puede: las
+ * reglas dejan leer `users/{uid}` al dueño o al admin.
+ *
+ * El uid va DENTRO de cada objeto: es el id del documento, y sin él la
+ * pantalla no puede atar una cuenta con sus pedidos.
+ */
+export const obtenerUsuarios = async () => {
+  const snap = await getDocs(collection(db, "users"));
+  return snap.docs.map((d) => ({ ...d.data(), uid: d.id }));
 };

@@ -1,0 +1,201 @@
+.clientes {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.clientes-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+/*
+  `min-width: 0` en los hijos: el ancho intrínseco de un input es de 328px y
+  con `min-width: auto` se propaga hacia arriba, lo que mete scroll lateral
+  en el panel desde el celular. Ya pasó con los filtros de productos.
+*/
+.clientes-barra > * {
+  min-width: 0;
+}
+
+.clientes-buscador {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: var(--e-2) var(--e-3);
+  color: var(--text-suave);
+  background: var(--surface-alto);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-control);
+}
+
+.clientes-buscador input {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text);
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.clientes-cuenta,
+.clientes-cargando,
+.clientes-vacio {
+  color: var(--text-suave);
+  font-size: var(--t-sm);
+}
+
+.clientes-vacio {
+  padding: var(--e-5);
+  text-align: center;
+}
+
+/* El nombre es el que abre la ficha: es un botón, no un link, porque no
+   navega a ninguna parte. */
+.clientes-nombre {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.clientes-nombre:hover {
+  text-decoration: underline;
+}
+
+.clientes-fila-abierta {
+  background: var(--surface-alto);
+}
+
+/* ---------- la ficha abierta ---------- */
+
+.contacto-detalle {
+  display: grid;
+  gap: var(--e-4);
+  padding: var(--e-5);
+  background: var(--surface);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-card);
+}
+
+.contacto-detalle > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.contacto-detalle h3 {
+  margin: 0;
+}
+
+.contacto-detalle h4 {
+  margin: 0;
+}
+
+.contacto-origen {
+  display: inline-block;
+  margin-top: var(--e-1);
+  padding: 2px var(--e-2);
+  font-size: var(--t-xs);
+  border-radius: var(--r-control);
+  background: var(--surface-alto);
+  color: var(--text-suave);
+}
+
+.contacto-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.contacto-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--e-3);
+  margin: 0;
+}
+
+.contacto-datos dt {
+  font-size: var(--t-xs);
+  color: var(--text-suave);
+}
+
+.contacto-datos dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.contacto-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-1);
+  color: inherit;
+}
+
+.contacto-nota {
+  margin: 0;
+  padding: var(--e-3);
+  color: var(--text-suave);
+  background: var(--surface-alto);
+  border-radius: var(--r-control);
+  white-space: pre-wrap;
+}
+
+.contacto-vacio {
+  color: var(--text-suave);
+  font-size: var(--t-sm);
+}
+
+/* ---------- el formulario ---------- */
+
+.ficha-form {
+  display: grid;
+  gap: var(--e-4);
+  max-width: 34rem;
+  padding: var(--e-5);
+  background: var(--surface);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-card);
+}
+
+.ficha-form h3 {
+  margin: 0;
+}
+
+.ficha-campo {
+  display: grid;
+  gap: var(--e-2);
+  min-width: 0;
+}
+
+.ficha-campo > span {
+  font-weight: 600;
+}
+
+.ficha-campo input,
+.ficha-campo textarea {
+  width: 100%;
+  min-width: 0;
+  padding: var(--e-2) var(--e-3);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-alto);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-control);
+}
+
+.ficha-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}

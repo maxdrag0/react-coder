@@ -17,6 +17,7 @@ const obtenerCompraPorId = vi.fn();
 const actualizarCompra = vi.fn();
 const obtenerProductos = vi.fn();
 const obtenerCostos = vi.fn();
+const descargarPresupuesto = vi.fn();
 
 vi.mock("@/services/firebase/comprasFirebase", () => ({
   obtenerCompraPorId: (...a) => obtenerCompraPorId(...a),
@@ -29,6 +30,15 @@ vi.mock("@/services/firebase/productosFirebase", () => ({
 
 vi.mock("@/services/firebase/costosFirebase", () => ({
   obtenerCostos: (...a) => obtenerCostos(...a),
+}));
+
+/*
+  La descarga se mockea: el archivo lo cuidan las pruebas de
+  exportarPresupuesto, y acá lo que importa es QUE se le pase lo que está
+  en pantalla.
+*/
+vi.mock("@/pages/Admin/exportarPresupuesto", () => ({
+  descargarPresupuesto: (...a) => descargarPresupuesto(...a),
 }));
 
 const { default: GestionarPedido } =
@@ -90,8 +100,16 @@ const montar = async (pedido = PEDIDO) => {
     </MemoryRouter>,
   );
 
+  /*
+    Acotado a la ficha del cliente de la pantalla: el nombre tambien
+    aparece en el presupuesto imprimible, que vive en el mismo DOM —oculto
+    por CSS y con aria-hidden— para que el boton de PDF tenga algo que
+    imprimir. Sin acotar, la busqueda encuentra dos.
+  */
   await waitFor(() =>
-    expect(screen.getByText("Ana Perez")).toBeInTheDocument(),
+    expect(
+      within(screen.getByTestId("cliente")).getByText("Ana Perez"),
+    ).toBeInTheDocument(),
   );
 };
 
@@ -107,6 +125,7 @@ beforeEach(() => {
   actualizarCompra.mockReset().mockResolvedValue(undefined);
   obtenerProductos.mockReset();
   obtenerCostos.mockReset();
+  descargarPresupuesto.mockReset();
 });
 
 describe("GestionarPedido: lo que muestra", () => {
@@ -212,36 +231,187 @@ describe("GestionarPedido: editar", () => {
   });
 });
 
-describe("GestionarPedido: el presupuesto para el cliente", () => {
-  it("se puede exportar", async () => {
-    await montar();
-    expect(
-      screen.getByRole("button", { name: /exportar presupuesto/i }),
-    ).toBeEnabled();
-  });
+describe("GestionarPedido: el descuento", () => {
+  const descuento = () => screen.getByLabelText(/descuento/i);
 
-  it("baja un archivo con el numero de pedido en el nombre", async () => {
+  it("baja lo que paga el cliente", async () => {
     const usuario = userEvent.setup();
     await montar();
 
-    const enlaces = [];
-    const crear = document.createElement.bind(document);
-    vi.spyOn(document, "createElement").mockImplementation((etiqueta) => {
-      const nodo = crear(etiqueta);
-      if (etiqueta === "a") {
-        nodo.click = () => enlaces.push(nodo.download);
-      }
-      return nodo;
-    });
-    URL.createObjectURL = vi.fn(() => "blob:x");
-    URL.revokeObjectURL = vi.fn();
+    await usuario.type(descuento(), "10");
 
+    // 28.000 - 10% = 25.200
+    await waitFor(() =>
+      expect(within(cuenta()).getByText(/25\.200/)).toBeInTheDocument(),
+    );
+  });
+
+  it("y achica la diferencia, que es el dato por el que existe la pantalla", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(descuento(), "10");
+
+    // pagina 25.200 - costo 20.000 = 5.200, contra 8.000 sin descuento.
+    await waitFor(() =>
+      expect(
+        within(cuenta()).getByText((t) => t.trim() === "$5.200"),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("se guarda con los renglones", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(descuento(), "10");
+    await usuario.click(guardar());
+
+    await waitFor(() => expect(actualizarCompra).toHaveBeenCalled());
+    const [, campos] = actualizarCompra.mock.calls[0];
+    expect(campos.descuento).toBe(10);
+    // El total guardado es el que la persona va a pagar.
+    expect(campos.total).toBe(25200);
+  });
+
+  it("viaja al presupuesto que se descarga", async () => {
+    /*
+      El archivo en sí lo cuida exportarPresupuesto, que tiene sus propias
+      pruebas. Lo que importa acá es que el descuento de la pantalla llegue
+      hasta ahí: sin esto, el cliente recibe un presupuesto sin el descuento
+      que se le prometió.
+    */
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(descuento(), "10");
     await usuario.click(
-      screen.getByRole("button", { name: /exportar presupuesto/i }),
+      screen.getByRole("button", { name: /^excel$/i }),
     );
 
-    expect(enlaces[0]).toMatch(/^presupuesto-ORD-1-/);
-    document.createElement.mockRestore();
+    expect(descargarPresupuesto).toHaveBeenCalled();
+    expect(descargarPresupuesto.mock.calls[0][0].descuento).toBe(10);
+  });
+});
+
+describe("GestionarPedido: confirmar el presupuesto", () => {
+  it("un presupuesto se puede confirmar", async () => {
+    await montar({ ...PEDIDO, presupuesto: true });
+    expect(
+      screen.getByRole("button", { name: /confirmar como pedido/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("un pedido ya confirmado no vuelve a confirmarse", async () => {
+    // Ya tiene su precio acordado: volver a confirmarlo no significa nada.
+    await montar({ ...PEDIDO, presupuesto: false });
+    expect(
+      screen.queryByRole("button", { name: /confirmar como pedido/i }),
+    ).toBeNull();
+  });
+
+  it("congela los precios y deja de ser presupuesto", async () => {
+    /*
+      ES EL PUNTO DE CONFIRMAR: un presupuesto flota con los precios de
+      hoy, un pedido tiene el precio que se acordó.
+    */
+    const usuario = userEvent.setup();
+    await montar({ ...PEDIDO, presupuesto: true });
+
+    await usuario.click(
+      screen.getByRole("button", { name: /confirmar como pedido/i }),
+    );
+
+    await waitFor(() => expect(actualizarCompra).toHaveBeenCalled());
+    const [, campos] = actualizarCompra.mock.calls[0];
+    expect(campos.presupuesto).toBe(false);
+    expect(campos.estado).toBe("confirmado");
+    expect(campos.items[0].precioUnidad).toBe(14000);
+    expect(campos.confirmadoEn).toBeTruthy();
+  });
+
+  it("NO crea otro pedido: escribe sobre el mismo", async () => {
+    /*
+      Dos documentos serían dos ids para la misma venta y dos historiales
+      que pueden divergir.
+    */
+    const usuario = userEvent.setup();
+    await montar({ ...PEDIDO, presupuesto: true });
+
+    await usuario.click(
+      screen.getByRole("button", { name: /confirmar como pedido/i }),
+    );
+
+    await waitFor(() => expect(actualizarCompra).toHaveBeenCalled());
+    expect(actualizarCompra.mock.calls[0][0]).toBe("ORD-1");
+  });
+
+  it("con cambios sin guardar, primero hay que guardar", async () => {
+    // Confirmar lo que no está guardado dejaría el documento y la pantalla
+    // diciendo cosas distintas.
+    const usuario = userEvent.setup();
+    await montar({ ...PEDIDO, presupuesto: true });
+
+    await usuario.clear(cantidad());
+    await usuario.type(cantidad(), "3");
+
+    expect(
+      screen.getByRole("button", { name: /confirmar como pedido/i }),
+    ).toBeDisabled();
+  });
+
+  it("si falta cotizar un renglón lo dice y no confirma", async () => {
+    const usuario = userEvent.setup();
+    await montar({
+      ...PEDIDO,
+      presupuesto: true,
+      items: [
+        {
+          codigo: "BORRADO",
+          nombre: "Ya no está",
+          unidad: "unitario",
+          modelo: null,
+          cantidad: 1,
+        },
+      ],
+    });
+
+    await usuario.click(
+      screen.getByRole("button", { name: /confirmar como pedido/i }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/falta cotizar/i);
+    expect(actualizarCompra).not.toHaveBeenCalled();
+  });
+});
+
+describe("GestionarPedido: el presupuesto para el cliente", () => {
+  it("se puede bajar el Excel", async () => {
+    await montar();
+    expect(
+      screen.getByRole("button", { name: /^excel$/i }),
+    ).toBeEnabled();
+  });
+
+  it("le pasa los renglones COMO ESTAN EN PANTALLA", async () => {
+    /*
+      Y no los guardados: la pantalla edita cantidades y precios, y un
+      presupuesto que no coincide con lo que se está mirando es peor que no
+      mandarlo. El nombre del archivo y su contenido los cuidan las pruebas
+      de exportarPresupuesto.
+    */
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.clear(cantidad());
+    await usuario.type(cantidad(), "5");
+    await usuario.click(
+      screen.getByRole("button", { name: /^excel$/i }),
+    );
+
+    const [pedidoPasado, itemsPasados] = descargarPresupuesto.mock.calls[0];
+    expect(pedidoPasado.id).toBe("ORD-1");
+    expect(itemsPasados[0].cantidad).toBe(5);
   });
 });
 

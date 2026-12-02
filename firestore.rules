@@ -29,6 +29,21 @@ service cloud.firestore {
     }
 
     /*
+      FICHAS DE CLIENTE. La gente que escribe por fuera de la pagina
+      —WhatsApp, el local, un conocido— no tiene cuenta, asi que el panel se
+      guarda sus datos para poder armarle el pedido.
+
+      Son datos personales de TERCEROS: nombre, telefono y direccion de
+      gente que nunca los cargo en un formulario propio. Solo el admin, de
+      los dos lados. Un cliente con cuenta tampoco: tener cuenta en la
+      tienda no da derecho a leer la agenda del negocio.
+    */
+    match /clientes/{id} {
+      allow read:  if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    /*
       Configuracion.
 
       config/tienda es PUBLICO: la tienda necesita saber si esta en modo
@@ -95,10 +110,15 @@ service cloud.firestore {
     //
     // OJO al deployar: con create en false el checkout deja de funcionar hasta
     // que la funcion de Vercel este viva. Primero la funcion, despues esto.
+    //
+    // EL ADMIN SI PUEDE CREAR, y no le da ningun poder nuevo: con `update`
+    // ya puede escribir cualquier total sobre cualquier pedido. Es lo que
+    // habilita cargar a mano el pedido de alguien que escribio por fuera de
+    // la pagina, que es la mitad de las ventas.
     match /compras/{id} {
       allow read:   if isAdmin() ||
                        (isSignedIn() && resource.data.buyer.uid == request.auth.uid);
-      allow create: if false;
+      allow create: if isAdmin();
       allow update, delete: if isAdmin();
     }
 

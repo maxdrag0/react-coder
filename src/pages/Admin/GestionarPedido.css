@@ -80,16 +80,50 @@
   color: var(--text-tenue);
 }
 
+/*
+  Agregar un producto: va ARRIBA de la tabla, así los renglones se suman
+  abajo y no hay que bajar el pedido entero para cargar el siguiente.
+*/
 .gestion-agregar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--e-3);
   flex-wrap: wrap;
+  margin-bottom: var(--e-4);
+}
+
+.gestion-agregar-campo {
+  display: grid;
+  gap: var(--e-1);
+  flex: 1 1 14rem;
+  /* min-width 0, o el ancho intrínseco del input empuja el panel y mete
+     scroll lateral en celular. Ya pasó con los filtros de productos. */
+  min-width: 0;
 }
 
 .gestion-agregar label {
   font-size: var(--t-sm);
   color: var(--text-suave);
+}
+
+.gestion-buscar {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--e-2) var(--e-3);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-alto);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-control);
+}
+
+/* El subtotal es una cuenta: a la derecha y con cifras de ancho fijo, que
+   es como se lee una columna que suma. */
+.gestion-subtotal {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 /*
@@ -138,9 +172,29 @@
   color: var(--danger);
 }
 
+/*
+  Los botones de la pantalla: TODOS DEL MISMO TAMAÑO y con aire entre
+  ellos. El ancho lo ponía el texto de cada uno, así que Guardar, Excel y
+  PDF quedaban de tres tamaños distintos, pegados uno al lado del otro.
+*/
 .gestion-acciones {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
   justify-content: flex-end;
+  margin-top: var(--e-4);
+}
+
+.gestion-acciones .boton {
+  min-width: 12rem;
+}
+
+/* En celular ocupan el ancho: cuatro botones de 12rem no entran. */
+@media (max-width: 600px) {
+  .gestion-acciones .boton {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
 }
 
 .gestion-notas {

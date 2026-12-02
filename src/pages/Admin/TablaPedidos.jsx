@@ -1,8 +1,12 @@
 import { Link } from "react-router-dom";
-import { MessageCircle, SlidersHorizontal } from "lucide-react";
+import { MessageCircle, SlidersHorizontal, Ban, Trash2 } from "lucide-react";
 import { formatearPrecio } from "../../utils/formatearPrecio";
 import { linkDeWhatsapp, mensajeDePedido } from "../../utils/mensajeWhatsapp";
-import { estadoDePedido, etiquetaDePedido } from "../../constants/estadoPedido";
+import {
+  estadoDePedido,
+  etiquetaDePedido,
+  CANCELADO,
+} from "../../constants/estadoPedido";
 import { renglonDe } from "../../constants/renglon";
 import { esPresupuesto, precioCotizado, estimadoDeHoy } from "./presupuesto";
 
@@ -14,7 +18,7 @@ import { esPresupuesto, precioCotizado, estimadoDeHoy } from "./presupuesto";
   partian el trabajo en dos lugares. Ahora el estado se lee de un vistazo,
   la nota se ve, y lo que hay que hacer se hace en Gestionar.
 */
-const FilaPedido = ({ pedido, productos }) => {
+const FilaPedido = ({ pedido, productos, onCancelar, onEliminar }) => {
   const estado = estadoDePedido(pedido);
 
   /*
@@ -142,14 +146,51 @@ const FilaPedido = ({ pedido, productos }) => {
         )}
       </td>
 
-      <td data-etiqueta="Gestionar">
+      {/*
+        Cancelar y eliminar SIN entrar a gestionar: cuando ya sabés que un
+        pedido se cayó, abrir la pantalla entera para mover un select es un
+        viaje de ida y vuelta por cada uno.
+
+        Son dos cosas distintas. CANCELADO es una venta que no se concretó y
+        hay que poder mirarla después —cuántas se caen, de quién—. ELIMINAR
+        es un pedido que nunca debió existir: una prueba, un duplicado. Por
+        eso cancelar está siempre a mano y eliminar pide confirmación.
+      */}
+      <td data-etiqueta="Acciones" className="admin-acciones-pedido">
         <Link
           to={`/admin/pedido/${pedido.id}`}
+          // Para que Volver caiga en Pedidos y no en Productos.
+          state={{ volver: "/admin?tab=pedidos" }}
           className="boton boton-secundario admin-gestionar"
         >
           <SlidersHorizontal size={16} />
           Gestionar
         </Link>
+
+        {/* Un pedido ya cancelado no se vuelve a cancelar. */}
+        {onCancelar && estado !== CANCELADO && (
+          <button
+            type="button"
+            className="boton boton-fantasma"
+            onClick={() => onCancelar(pedido)}
+            title="Marcarlo como cancelado, sin borrarlo"
+          >
+            <Ban size={16} />
+            Cancelar
+          </button>
+        )}
+
+        {onEliminar && (
+          <button
+            type="button"
+            className="boton boton-peligro"
+            onClick={() => onEliminar(pedido)}
+            title="Borrarlo de la base. No se puede deshacer"
+          >
+            <Trash2 size={16} />
+            Eliminar
+          </button>
+        )}
       </td>
     </tr>
   );
@@ -159,7 +200,7 @@ const FilaPedido = ({ pedido, productos }) => {
  * @param {Array} productos el catalogo PUBLICADO de hoy, para cotizar
  *   presupuestos: lo que se cotiza es lo que va a pagar el cliente
  */
-const TablaPedidos = ({ pedidos, productos }) => (
+const TablaPedidos = ({ pedidos, productos, onCancelar, onEliminar }) => (
   <table className="admin-table">
     <thead>
       <tr>
@@ -170,12 +211,18 @@ const TablaPedidos = ({ pedidos, productos }) => (
         <th>Items</th>
         <th>Estado</th>
         <th>Nota</th>
-        <th>Gestionar</th>
+        <th>Acciones</th>
       </tr>
     </thead>
     <tbody>
       {pedidos.map((pedido) => (
-        <FilaPedido key={pedido.id} pedido={pedido} productos={productos} />
+        <FilaPedido
+          key={pedido.id}
+          pedido={pedido}
+          productos={productos}
+          onCancelar={onCancelar}
+          onEliminar={onEliminar}
+        />
       ))}
       {pedidos.length === 0 && (
         <tr>

@@ -114,6 +114,15 @@ const FilaGestion = ({
         />
       </td>
 
+      {/*
+        Cantidad por precio. Es la cuenta que hay que hacer para revisar un
+        renglón contra lo que se le dijo al cliente, y hacerla de cabeza por
+        cada uno es justo lo que una tabla puede evitar.
+      */}
+      <td data-etiqueta="Subtotal" className="gestion-subtotal">
+        {formatearPrecio((item.precioUnidad ?? 0) * (Number(item.cantidad) || 0))}
+      </td>
+
       <td data-etiqueta="Acciones">
         <button
           type="button"

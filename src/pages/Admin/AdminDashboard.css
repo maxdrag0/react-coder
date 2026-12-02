@@ -51,12 +51,50 @@
   box-shadow: var(--elev-1);
 }
 
+/*
+  La barra de acciones quedaba PEGADA al menú de pestañas: se leía como
+  parte del menú y no como lo que se puede hacer en la sección abierta.
+*/
 .admin-actions-bar {
   display: flex;
   gap: var(--e-3);
+  margin-top: var(--e-5);
   margin-bottom: var(--e-4);
   justify-content: flex-end;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Del mismo tamaño: el ancho lo ponía el texto de cada uno. */
+.admin-actions-bar .boton {
+  min-width: 13rem;
+}
+
+@media (max-width: 600px) {
+  .admin-actions-bar .boton {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+/*
+  Las acciones de un pedido, en su celda. Van en columna y ocupando lo
+  mismo: tres botones de anchos distintos uno abajo del otro se leen como
+  tres cosas de importancia distinta, y acá las tres son del mismo orden.
+*/
+.admin-acciones-pedido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  align-items: stretch;
+}
+
+.admin-acciones-pedido .boton {
+  justify-content: center;
+  min-height: 38px;
+  padding: var(--e-2) var(--e-3);
+  font-size: var(--t-xs);
+  white-space: nowrap;
 }
 
 /* El buscador del panel es type="search": el selector apuntaba a

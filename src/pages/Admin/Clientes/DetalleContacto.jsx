@@ -64,7 +64,7 @@ const DetalleContacto = ({
               </button>
               <button
                 type="button"
-                className="btn-action delete"
+                className="boton boton-peligro"
                 onClick={() => onBorrar(contacto)}
               >
                 <Trash2 size={16} />
@@ -143,7 +143,11 @@ const DetalleContacto = ({
                   {formatearPrecio(p.total) ?? "A cotizar"}
                 </td>
                 <td>
-                  <Link to={`/admin/pedido/${p.id}`} className="boton boton-fantasma">
+                  <Link
+                    to={`/admin/pedido/${p.id}`}
+                    state={{ volver: "/admin?tab=clientes" }}
+                    className="boton boton-fantasma"
+                  >
                     Gestionar
                   </Link>
                 </td>

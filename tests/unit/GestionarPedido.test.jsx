@@ -231,6 +231,103 @@ describe("GestionarPedido: editar", () => {
   });
 });
 
+describe("GestionarPedido: agregar un producto", () => {
+  const buscar = () => screen.getByLabelText(/buscar producto/i);
+  const aAgregar = () => screen.getByLabelText(/producto a agregar/i);
+
+  it("el bloque de agregar va ARRIBA de la tabla", async () => {
+    /*
+      Los renglones se suman abajo. Con el control al final, en un pedido de
+      quince productos hay que bajar el pedido entero para cargar el
+      siguiente.
+    */
+    await montar();
+    const bloque = buscar().closest(".gestion-agregar");
+    const tabla = screen.getByRole("table");
+    // compareDocumentPosition: 4 = el segundo viene DESPUES del primero.
+    expect(bloque.compareDocumentPosition(tabla) & 4).toBeTruthy();
+  });
+
+  it("el buscador filtra los productos de la lista", async () => {
+    // Elegir en una lista de trescientos desplegandola a mano es inservible.
+    const usuario = userEvent.setup();
+    await montar();
+
+    expect(within(aAgregar()).getAllByRole("option")).toHaveLength(3);
+
+    await usuario.type(buscar(), "candela");
+
+    const opciones = within(aAgregar()).getAllByRole("option");
+    expect(opciones).toHaveLength(2);
+    expect(opciones[1]).toHaveTextContent(/candela/i);
+  });
+
+  it("también busca por código, que es lo que dicta el proveedor", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(buscar(), "C3");
+
+    expect(within(aAgregar()).getAllByRole("option")).toHaveLength(2);
+  });
+
+  it("cuando no coincide nada lo dice", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(buscar(), "zzz");
+
+    expect(screen.getByText(/ningún producto coincide/i)).toBeInTheDocument();
+  });
+
+  it("al agregar, la búsqueda se limpia", async () => {
+    // Lo próximo que se agregue es casi siempre otra cosa.
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(buscar(), "candela");
+    await usuario.selectOptions(aAgregar(), "C3");
+    await usuario.click(screen.getByRole("button", { name: /^agregar$/i }));
+
+    expect(buscar()).toHaveValue("");
+  });
+});
+
+describe("GestionarPedido: el subtotal del renglón", () => {
+  it("muestra cantidad por precio de página", async () => {
+    // 2 x 14.000 = 28.000, sin tener que hacer la cuenta de cabeza.
+    await montar();
+    expect(within(fila()).getByText("$28.000")).toBeInTheDocument();
+  });
+
+  it("se rehace al cambiar la cantidad", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.clear(cantidad());
+    await usuario.type(cantidad(), "3");
+
+    await waitFor(() =>
+      expect(within(fila()).getByText("$42.000")).toBeInTheDocument(),
+    );
+  });
+});
+
+describe("GestionarPedido: volver", () => {
+  it("vuelve a pedidos y no a productos", async () => {
+    /*
+      ERA EL BUG: el panel guardaba la pestaña en el estado, así que al
+      volver arrancaba siempre en Productos. Con cinco pedidos para
+      revisar, son cinco veces que hay que buscar la pestaña de nuevo.
+    */
+    await montar();
+    expect(screen.getByRole("link", { name: /volver/i })).toHaveAttribute(
+      "href",
+      "/admin?tab=pedidos",
+    );
+  });
+});
+
 describe("GestionarPedido: el descuento", () => {
   const descuento = () => screen.getByLabelText(/descuento/i);
 

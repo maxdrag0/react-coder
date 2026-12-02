@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Plus,
@@ -36,6 +36,7 @@ import {
 } from "./editarRenglones";
 import FilaGestion from "./FilaGestion";
 import PresupuestoImprimible from "./PresupuestoImprimible";
+import { volverDesdePedido } from "./navegacionPanel";
 import "./GestionarPedido.css";
 
 /*
@@ -54,6 +55,13 @@ import "./GestionarPedido.css";
 */
 const GestionarPedido = () => {
   const { id } = useParams();
+  /*
+    Volver cae donde estabas —la tabla de pedidos o la agenda—, y no en
+    Productos, que es donde caía antes porque el panel arrancaba siempre
+    en su primera pestaña.
+  */
+  const { state } = useLocation();
+  const volverA = volverDesdePedido(state);
 
   const [pedido, setPedido] = useState(null);
   /*
@@ -75,6 +83,7 @@ const GestionarPedido = () => {
   const [nota, setNota] = useState("");
   const [estado, setEstado] = useState("nuevo");
   const [aAgregar, setAAgregar] = useState("");
+  const [busqueda, setBusqueda] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -127,6 +136,19 @@ const GestionarPedido = () => {
 
   const productoPorCodigo = (codigo) =>
     productos.find((p) => p.codigo === codigo);
+
+  /*
+    Por nombre o por código: Max se sabe los códigos de la lista del
+    proveedor y a veces es lo único que tiene a mano cuando alguien le
+    dicta un pedido por teléfono.
+  */
+  const encontrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return productos;
+    return productos.filter((p) =>
+      `${p.nombre ?? ""} ${p.codigo ?? ""}`.toLowerCase().includes(q),
+    );
+  }, [productos, busqueda]);
 
   const guardarCampos = async (campos) => {
     setError("");
@@ -208,7 +230,7 @@ const GestionarPedido = () => {
     return (
       <div className="gestion">
         <p>No encontramos ese pedido.</p>
-        <Link to="/admin" className="boton boton-secundario">
+        <Link to={volverA} className="boton boton-secundario">
           Volver al panel
         </Link>
       </div>
@@ -222,7 +244,7 @@ const GestionarPedido = () => {
   return (
     <div className="gestion">
       <header className="gestion-cabecera">
-        <Link to="/admin" className="boton boton-fantasma">
+        <Link to={volverA} className="boton boton-fantasma">
           <ArrowLeft size={18} />
           Volver
         </Link>
@@ -261,6 +283,69 @@ const GestionarPedido = () => {
         </p>
       )}
 
+      {/*
+        AGREGAR VA ARRIBA y los renglones se van sumando abajo: en un pedido
+        de quince productos, el control quedaba al final y había que bajar
+        todo el pedido para cargar el siguiente.
+
+        Y con buscador: elegir en una lista de trescientos productos
+        desplegándola a mano es inservible. El texto filtra y el select
+        queda con lo que coincide.
+      */}
+      <div className="gestion-agregar">
+        <div className="gestion-agregar-campo">
+          <label htmlFor="gestion-buscar">Buscar producto</label>
+          <input
+            id="gestion-buscar"
+            type="search"
+            className="gestion-buscar"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Nombre o código"
+          />
+        </div>
+
+        <div className="gestion-agregar-campo">
+          <label htmlFor="gestion-agregar">Producto a agregar</label>
+          <select
+            id="gestion-agregar"
+            className="gestion-select"
+            value={aAgregar}
+            onChange={(e) => setAAgregar(e.target.value)}
+          >
+            <option value="">
+              {encontrados.length === 0
+                ? "Ningún producto coincide"
+                : `Elegir producto (${encontrados.length})`}
+            </option>
+            {encontrados.map((p) => (
+              <option key={p.codigo} value={p.codigo}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          type="button"
+          className="boton boton-secundario"
+          disabled={!aAgregar}
+          onClick={() => {
+            const producto = productoPorCodigo(aAgregar);
+            if (producto) {
+              setItems((actual) => agregarRenglon(actual, producto));
+            }
+            setAAgregar("");
+            // La búsqueda se limpia: lo más probable es que lo próximo que
+            // se agregue sea otra cosa.
+            setBusqueda("");
+          }}
+        >
+          <Plus size={18} />
+          Agregar
+        </button>
+      </div>
+
       <div className="admin-products">
         <table className="admin-table gestion-tabla">
           <thead>
@@ -269,6 +354,7 @@ const GestionarPedido = () => {
               <th>Cantidad</th>
               <th>Costo</th>
               <th>Página</th>
+              <th>Subtotal</th>
               <th>Acciones</th>
             </tr>
           </thead>
@@ -323,38 +409,6 @@ const GestionarPedido = () => {
             ))}
           </tbody>
         </table>
-      </div>
-
-      <div className="gestion-agregar">
-        <label htmlFor="gestion-agregar">Producto a agregar</label>
-        <select
-          id="gestion-agregar"
-          className="gestion-select"
-          value={aAgregar}
-          onChange={(e) => setAAgregar(e.target.value)}
-        >
-          <option value="">Elegir producto</option>
-          {productos.map((p) => (
-            <option key={p.codigo} value={p.codigo}>
-              {p.nombre}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="boton boton-secundario"
-          disabled={!aAgregar}
-          onClick={() => {
-            const producto = productoPorCodigo(aAgregar);
-            if (producto) {
-              setItems((actual) => agregarRenglon(actual, producto));
-            }
-            setAAgregar("");
-          }}
-        >
-          <Plus size={18} />
-          Agregar
-        </button>
       </div>
 
       {/* Las tres cuentas juntas: lo que costó, lo que se cobra y lo que

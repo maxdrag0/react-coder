@@ -282,7 +282,13 @@ describe("PanelClientes: el pedido a mano", () => {
     expect(pedido.items).toEqual([]);
     expect(pedido.presupuesto).toBe(true);
 
-    expect(navegar).toHaveBeenCalledWith(`/admin/pedido/${id}`);
+    /*
+      Y deja dicho de dónde se vino: Volver tiene que caer en la agenda, no
+      en Pedidos ni —como pasaba antes— en Productos.
+    */
+    expect(navegar).toHaveBeenCalledWith(`/admin/pedido/${id}`, {
+      state: { volver: "/admin?tab=clientes" },
+    });
   });
 
   it("para una cuenta guarda el uid, así esa persona lo ve", async () => {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Download } from "lucide-react";
 import { useAuth } from "../../contexts/auth/useAuth";
 import {
@@ -11,7 +11,11 @@ import {
   eliminarProductos,
   renombrarProducto,
 } from "../../services/firebase/productosFirebase";
-import { obtenerTodasLasCompras } from "../../services/firebase/comprasFirebase";
+import {
+  obtenerTodasLasCompras,
+  actualizarCompra,
+  eliminarCompra,
+} from "../../services/firebase/comprasFirebase";
 import {
   obtenerMensajes,
   marcarMensajeComoLeido,
@@ -30,7 +34,7 @@ import {
   borrarCosto,
 } from "../../services/firebase/costosFirebase";
 import { conCostos, paraGuardar } from "./conCosto";
-import { estaAbierto } from "../../constants/estadoPedido";
+import { estaAbierto, CANCELADO } from "../../constants/estadoPedido";
 import {
   aFormulario,
   aFirestore,
@@ -49,6 +53,7 @@ import BarraSeleccion from "./BarraSeleccion";
 import FiltrosPedidos from "./FiltrosPedidos";
 import Confirmar from "../../components/common/Confirmar/Confirmar";
 import { useConfirmacion } from "../../hooks/useConfirmacion";
+import { mensajeDeError } from "../../utils/errorFirestore";
 import {
   filtrarPedidos,
   contarPorEstado,
@@ -65,6 +70,10 @@ import {
   marcasPresentes,
   FILTROS_VACIOS,
 } from "./filtrarProductos";
+import {
+  pestanaDeLaUrl,
+  PESTANA_POR_DEFECTO,
+} from "./navegacionPanel";
 import "./AdminDashboard.css";
 
 const PESTANAS = [
@@ -80,7 +89,19 @@ const AdminDashboard = () => {
   const { isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  const [pestana, setPestana] = useState("productos");
+  /*
+    LA PESTANA VIVE EN LA URL y no en el estado. Guardada en el estado,
+    cada vez que el panel se montaba arrancaba en Productos: salir a
+    gestionar un pedido y volver te dejaba en Productos. Con cinco pedidos
+    para revisar, son cinco veces que hay que buscar la pestana de nuevo.
+
+    De paso funciona el boton de atras del navegador y una pestana se
+    puede guardar como link.
+  */
+  const [params, setParams] = useSearchParams();
+  const pestana = pestanaDeLaUrl(params);
+  const setPestana = (clave) =>
+    setParams(clave === PESTANA_POR_DEFECTO ? {} : { tab: clave });
   const [productos, setProductos] = useState([]);
   const [pedidos, setPedidos] = useState([]);
   const [mensajes, setMensajes] = useState([]);
@@ -158,6 +179,64 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (isAdmin) cargar();
   }, [isAdmin, cargar]);
+
+  /*
+    Cancelar y eliminar DESDE LA LISTA, sin entrar a gestionar: cuando ya
+    sabés que un pedido se cayó, abrir la pantalla entera para mover un
+    select es un viaje de ida y vuelta por cada uno.
+
+    Son dos cosas distintas y por eso son dos botones. CANCELADO es una
+    venta que no se concretó y hay que poder mirarla después; ELIMINAR
+    borra, y eso no se deshace.
+  */
+  const cancelarPedido = async (pedido) => {
+    const acepta = await confirmacion.pedir({
+      titulo: "Cancelar el pedido",
+      mensaje: `El pedido de ${pedido.buyer?.name || "este cliente"} va a quedar marcado como cancelado.`,
+      detalles: [
+        "No se borra: sigue en la lista y en el historial del cliente.",
+        "Se puede volver a cambiar el estado desde Gestionar.",
+      ],
+      textoConfirmar: "Cancelar el pedido",
+    });
+    if (!acepta) return;
+
+    try {
+      await actualizarCompra(pedido.id, { estado: CANCELADO });
+      // Se actualiza la lista en memoria en vez de recargar todo: es un
+      // campo, y recargar son tres consultas y un parpadeo de la pantalla.
+      setPedidos((actuales) =>
+        actuales.map((p) =>
+          p.id === pedido.id ? { ...p, estado: CANCELADO } : p,
+        ),
+      );
+    } catch (error) {
+      console.error("No se pudo cancelar el pedido:", error);
+      window.alert(mensajeDeError(error, "No se pudo cancelar el pedido"));
+    }
+  };
+
+  const eliminarPedido = async (pedido) => {
+    const acepta = await confirmacion.pedir({
+      titulo: "Eliminar el pedido",
+      mensaje: `Se borra el pedido de ${pedido.buyer?.name || "este cliente"} de la base.`,
+      detalles: [
+        "No se puede deshacer.",
+        "Si la venta no se concretó, conviene cancelarlo: así queda el registro.",
+      ],
+      textoConfirmar: "Eliminar",
+      peligro: true,
+    });
+    if (!acepta) return;
+
+    try {
+      await eliminarCompra(pedido.id);
+      setPedidos((actuales) => actuales.filter((p) => p.id !== pedido.id));
+    } catch (error) {
+      console.error("No se pudo eliminar el pedido:", error);
+      window.alert(mensajeDeError(error, "No se pudo eliminar el pedido"));
+    }
+  };
 
   const cerrarModal = useCallback(() => {
     setModalAbierto(false);
@@ -693,7 +772,12 @@ const AdminDashboard = () => {
                 Gestionar, que es donde esta todo lo del pedido junto. */}
             {/* Los PUBLICADOS y no los de costo: lo que se cotiza en un
                 presupuesto es lo que va a pagar el cliente. */}
-            <TablaPedidos pedidos={pedidosFiltrados} productos={publicados} />
+            <TablaPedidos
+              pedidos={pedidosFiltrados}
+              productos={publicados}
+              onCancelar={cancelarPedido}
+              onEliminar={eliminarPedido}
+            />
           </div>
         </>
       )}

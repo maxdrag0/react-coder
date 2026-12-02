@@ -199,3 +199,23 @@
   flex-wrap: wrap;
   gap: var(--e-2);
 }
+
+/*
+  Los botones de la ficha, del mismo tamanio y con aire: el ancho lo ponia
+  el texto de cada uno, asi que "Nuevo pedido", "Editar" y "Borrar"
+  quedaban de tres tamanios distintos uno al lado del otro.
+*/
+.contacto-botones .boton {
+  min-width: 9.5rem;
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  .contacto-botones {
+    width: 100%;
+  }
+  .contacto-botones .boton {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}

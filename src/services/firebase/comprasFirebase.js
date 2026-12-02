@@ -8,6 +8,7 @@ import {
   doc,
   setDoc,
   updateDoc,
+  deleteDoc,
 } from "firebase/firestore";
 import { db } from "../../utils/firebase";
 
@@ -79,6 +80,23 @@ export const crearPedidoManual = async (id, pedido) => {
     return id;
   } catch (error) {
     console.error("Error al crear el pedido a mano:", error);
+    throw error;
+  }
+};
+
+/**
+ * Borra un pedido. Irreversible y sin papelera.
+ *
+ * Existe porque CANCELAR y BORRAR no son lo mismo: cancelado es una venta
+ * que no se concreto y hay que poder mirarla despues —cuantas se caen, de
+ * quien—, y borrado es un pedido que nunca tendria que haber existido, una
+ * prueba o un duplicado. Quien llama confirma antes.
+ */
+export const eliminarCompra = async (id) => {
+  try {
+    await deleteDoc(doc(db, "compras", id));
+  } catch (error) {
+    console.error("Error al eliminar la compra:", error);
     throw error;
   }
 };

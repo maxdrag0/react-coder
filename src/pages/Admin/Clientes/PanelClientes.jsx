@@ -83,7 +83,9 @@ const PanelClientes = ({ pedidos = [] }) => {
       await crearPedidoManual(id, pedidoDeContacto(contacto));
       // Derecho a gestionar: el pedido está vacío y lo que sigue es
       // ponerle los productos.
-      navegar(`/admin/pedido/${id}`);
+      navegar(`/admin/pedido/${id}`, {
+        state: { volver: "/admin?tab=clientes" },
+      });
     } catch {
       setAviso("No se pudo crear el pedido. Probá de nuevo.");
     } finally {

@@ -85,6 +85,59 @@ describe("recalculoDe", () => {
     expect(cambios).toHaveLength(0);
   });
 
+  it("las formas de venta vacías no son una diferencia", () => {
+    /*
+      ERA UN BUG, y de los que no se apagan nunca.
+
+      El producto publicado guarda `display: null` y `bulto: null` —así es
+      como se borra una forma de venta, porque Firestore hace merge profundo
+      de los mapas y una clave ausente resucitaría la anterior—, y el
+      documento de costo no las tiene. Comparando las claves, eso figuraba
+      como un precio desfasado.
+
+      Y apretar el botón no lo arreglaba: la escritura también va con merge,
+      así que los null se quedaban y el producto volvía a figurar. El panel
+      ofrecía para siempre "actualizar 2 precios" que ya estaban bien.
+
+      Lo que se compara es el PRECIO, no la forma del documento.
+    */
+    const costos = new Map([
+      ["A12", { presentaciones: { unitario: { precio: 10000 } }, modelos: null }],
+    ]);
+    const publicados = [
+      {
+        codigo: "A12",
+        nombre: "Artemisa",
+        presentaciones: {
+          unitario: { precio: 13500 },
+          display: null,
+          bulto: null,
+        },
+      },
+    ];
+
+    expect(recalculoDe(costos, publicados, 35)).toEqual([]);
+  });
+
+  it("pero un precio que sobra SÍ lo es", () => {
+    // El costo dejó de tener display: el publicado tiene que perderlo.
+    const costos = new Map([
+      ["A12", { presentaciones: { unitario: { precio: 10000 } }, modelos: null }],
+    ]);
+    const publicados = [
+      {
+        codigo: "A12",
+        nombre: "Artemisa",
+        presentaciones: {
+          unitario: { precio: 13500 },
+          display: { precio: 67500 },
+        },
+      },
+    ];
+
+    expect(recalculoDe(costos, publicados, 35)).toHaveLength(1);
+  });
+
   it("incluye el que publica el COSTO aunque el porcentaje no cambie", () => {
     /*
       ES EL CASO QUE IMPORTA. Un producto guardado desde un panel viejo

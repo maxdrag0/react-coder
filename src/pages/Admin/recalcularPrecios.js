@@ -21,17 +21,28 @@ import { conRecargo } from "@/constants/recargo";
   porcentaje reescribía el catálogo entero aunque no cambiara nada: una
   escritura de Firestore regalada por producto, y un botón que no podía
   distinguir "no hay nada que hacer" de "hay treinta y uno desalineados".
+
+  SOLO ENTRAN LAS FORMAS DE VENTA CON PRECIO. Las vacías viajan en `null`
+  —así se borra una, porque Firestore hace merge profundo de los mapas y una
+  clave ausente resucitaría la anterior—, y el documento de costo no las
+  tiene. Contándolas, un producto idéntico figuraba como desfasado, y
+  apretar el botón no lo arreglaba: la escritura también va con merge, así
+  que los null se quedaban y el producto volvía a figurar para siempre.
+
+  Lo que se compara es el PRECIO, no la forma del documento.
 */
+const conPrecio = (valor) => typeof valor?.precio === "number";
+
 const huellaDePrecios = (datos) => {
   const salida = [];
 
   for (const [clave, valor] of Object.entries(datos?.presentaciones ?? {})) {
-    salida.push(`${clave}:${valor?.precio ?? ""}`);
+    if (conPrecio(valor)) salida.push(`${clave}:${valor.precio}`);
   }
 
   for (const m of Array.isArray(datos?.modelos) ? datos.modelos : []) {
     for (const [clave, valor] of Object.entries(m?.presentaciones ?? {})) {
-      salida.push(`${m?.id}.${clave}:${valor?.precio ?? ""}`);
+      if (conPrecio(valor)) salida.push(`${m?.id}.${clave}:${valor.precio}`);
     }
   }
 

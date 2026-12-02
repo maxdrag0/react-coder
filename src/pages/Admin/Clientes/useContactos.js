@@ -5,6 +5,7 @@ import {
   borrarCliente,
 } from "@/services/firebase/clientesFirebase";
 import { obtenerUsuarios } from "@/services/firebase/usuariosFirebase";
+import { mensajeDeError } from "@/utils/errorFirestore";
 import { unirContactos, conPedidos, normalizarFicha } from "../contactos";
 
 /*
@@ -21,22 +22,50 @@ export const useContactos = (pedidos = []) => {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
+  /*
+    LAS DOS LECTURAS SON INDEPENDIENTES, y eso no es un detalle.
+
+    Con Promise.all, una sola que fallara dejaba la pantalla VACÍA: si las
+    fichas no se podían leer, tampoco se veían las cuentas registradas, que
+    no tienen nada que ver. Pasó de verdad —la colección `clientes` existía
+    en el código antes que su regla en producción, y Firestore niega por
+    defecto lo que no tiene regla— y el síntoma era una agenda vacía sin
+    explicación.
+
+    Ahora cada lado entra por su cuenta y lo que falló se avisa, nombrando
+    qué parte falta.
+  */
   const cargar = useCallback(async () => {
     setCargando(true);
     setError("");
-    try {
-      const [cuentas, agenda] = await Promise.all([
-        obtenerUsuarios(),
-        obtenerClientes(),
-      ]);
-      setUsuarios(cuentas);
-      setFichas(agenda);
-    } catch (e) {
-      console.error("No se pudo leer la agenda:", e);
-      setError("No se pudieron leer los clientes.");
-    } finally {
-      setCargando(false);
+
+    const [cuentas, agenda] = await Promise.allSettled([
+      obtenerUsuarios(),
+      obtenerClientes(),
+    ]);
+
+    if (cuentas.status === "fulfilled") setUsuarios(cuentas.value);
+    if (agenda.status === "fulfilled") setFichas(agenda.value);
+
+    const fallaron = [];
+    if (cuentas.status === "rejected") {
+      console.error("No se pudieron leer las cuentas:", cuentas.reason);
+      fallaron.push("las cuentas registradas");
     }
+    if (agenda.status === "rejected") {
+      console.error("No se pudieron leer las fichas:", agenda.reason);
+      fallaron.push("las fichas cargadas a mano");
+    }
+
+    if (fallaron.length > 0) {
+      const motivo = mensajeDeError(
+        (cuentas.reason ?? agenda.reason),
+        "No se pudieron leer",
+      );
+      setError(`No se pudieron leer ${fallaron.join(" ni ")}. ${motivo}`);
+    }
+
+    setCargando(false);
   }, []);
 
   useEffect(() => {

@@ -130,6 +130,56 @@ describe("PanelClientes: la lista", () => {
     expect(screen.getByText("Beto Gómez")).toBeInTheDocument();
   });
 
+  it("si fallan las fichas, las cuentas registradas igual se ven", async () => {
+    /*
+      ERA EL BUG: las dos lecturas iban juntas en un Promise.all, así que
+      una que fallara dejaba la agenda VACÍA. Pasó de verdad: la colección
+      `clientes` existía en el código antes que su regla en producción, y
+      Firestore niega por defecto lo que no tiene regla. El síntoma era una
+      pantalla sin nada y sin explicación.
+    */
+    obtenerClientes.mockRejectedValue(
+      Object.assign(new Error("denied"), { code: "permission-denied" }),
+    );
+
+    render(
+      <MemoryRouter>
+        <PanelClientes pedidos={PEDIDOS} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Ana Pérez")).toBeInTheDocument();
+  });
+
+  it("y dice qué parte no pudo leer y por qué", async () => {
+    obtenerClientes.mockRejectedValue(
+      Object.assign(new Error("denied"), { code: "permission-denied" }),
+    );
+
+    render(
+      <MemoryRouter>
+        <PanelClientes pedidos={PEDIDOS} />
+      </MemoryRouter>,
+    );
+
+    const aviso = await screen.findByRole("alert");
+    expect(aviso).toHaveTextContent(/fichas/i);
+    // Y qué hacer: sin esto, "no se pudo leer" manda a reintentar al vacío.
+    expect(aviso).toHaveTextContent(/npm run rules/);
+  });
+
+  it("al revés también: si fallan las cuentas, las fichas se ven", async () => {
+    obtenerUsuarios.mockRejectedValue(new Error("sin red"));
+
+    render(
+      <MemoryRouter>
+        <PanelClientes pedidos={PEDIDOS} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Beto Gómez")).toBeInTheDocument();
+  });
+
   it("y por teléfono, que es lo que se tiene a mano del que llama", async () => {
     const usuario = userEvent.setup();
     await montar();

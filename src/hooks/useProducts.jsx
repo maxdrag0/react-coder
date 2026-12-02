@@ -5,8 +5,19 @@ import {
   guardarCatalogo,
   traerUnaVez,
 } from "../services/firebase/cacheCatalogo.js";
+import { usePrecios } from "../contexts/precios/usePrecios.js";
 
 const useProducts = (category, { traerTodo = false } = {}) => {
+  /*
+    El sello dice con qué versión se publicaron los precios. Sale del
+    contexto para que ninguna pantalla tenga que enterarse de que existe.
+
+    `undefined` es "la config todavía no llegó", y ahí no se consulta nada:
+    el caché guardado no se puede comparar con nada, y preguntar a ciegas
+    serían dos barridos del catálogo en cada primera visita.
+  */
+  const sello = usePrecios()?.sello;
+
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -14,13 +25,17 @@ const useProducts = (category, { traerTodo = false } = {}) => {
   const [hasMore, setHasMore] = useState(true);
 
   const load = useCallback(async () => {
+    // Todavía no se sabe con qué sello comparar. `loading` queda en true:
+    // la pantalla sigue mostrando que está cargando, que es la verdad.
+    if (traerTodo && sello === undefined) return;
+
     setLoading(true);
     setError(null);
     try {
       if (traerTodo) {
         // Primero el caché: traer el catálogo en cada visita son 321
         // lecturas por persona, y el plan gratuito da 50.000 por día.
-        const cacheado = leerCatalogo(category);
+        const cacheado = leerCatalogo(category, sello);
         if (cacheado) {
           setItems(cacheado);
           setLastVisible(null);
@@ -64,7 +79,7 @@ const useProducts = (category, { traerTodo = false } = {}) => {
             if (pagina.length === 0 || !lastVisibleDoc) break;
           }
 
-          guardarCatalogo(category, juntado);
+          guardarCatalogo(category, juntado, sello);
           return juntado;
         });
 
@@ -84,7 +99,7 @@ const useProducts = (category, { traerTodo = false } = {}) => {
     } finally {
       setLoading(false);
     }
-  }, [category, traerTodo]);
+  }, [category, traerTodo, sello]);
 
   const loadMore = async () => {
     if (!hasMore || loading) return;

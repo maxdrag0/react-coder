@@ -181,6 +181,20 @@ for (const c of aEscribir) {
 lote.set(db.collection("config").doc("margen"), { recargo: margen }, { merge: true });
 
 /*
+  Y el sello, que es lo que alcanza a los navegadores de los VISITANTES.
+
+  El catalogo cacheado de cada persona vive en su sessionStorage, dura media
+  hora y sobrevive a la recarga. Guarda con que sello se armo: si no
+  coincide con el publicado, no sirve y se vuelve a pedir. Sin esto, los
+  precios republicados no se ven del otro lado hasta que venza el cache.
+*/
+lote.set(
+  db.collection("config").doc("tienda"),
+  { sello: `${Date.now()}-script` },
+  { merge: true },
+);
+
+/*
   Y muere el documento viejo. Queda sin lectores: el bundle en produccion
   lee config/margen y config/tienda. Un navegador con el bundle viejo ahora
   falla esa lectura y cae en recargo CERO, que contra la base ya republicada
@@ -194,6 +208,7 @@ await lote.commit();
 console.log("");
 console.log(`LISTO: ${aEscribir.length} productos republicados al ${margen}%.`);
 console.log("config/margen <- " + margen);
+console.log("config/tienda.sello <- nuevo: los visitantes lo ven sin esperar el cache.");
 console.log("config/precios BORRADO: era la trampa que se comia el cambio de %.");
 
 process.exit(0);

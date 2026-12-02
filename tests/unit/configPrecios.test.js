@@ -30,6 +30,7 @@ const {
   guardarMargen,
   guardarSinPrecios,
   leerConfigPrecios,
+  marcarCatalogoCambiado,
   invalidarConfigPrecios,
 } = await import("../../src/services/firebase/configFirebase");
 
@@ -53,14 +54,35 @@ describe("obtenerConfigTienda", () => {
 
   it("devuelve si la tienda esta en modo presupuesto", async () => {
     getDoc.mockResolvedValue(documento({ sinPrecios: true }));
-    expect(await obtenerConfigTienda()).toEqual({ sinPrecios: true });
+    expect(await obtenerConfigTienda()).toEqual({ sinPrecios: true, sello: null });
   });
 
   it("NO devuelve el margen: eso no sale del panel", async () => {
     getDoc.mockResolvedValue(documento({ sinPrecios: false, recargo: 40 }));
-    expect(await obtenerConfigTienda().then(Object.keys)).toEqual([
-      "sinPrecios",
-    ]);
+    const config = await obtenerConfigTienda();
+    expect(config).not.toHaveProperty("recargo");
+  });
+
+  it("devuelve el sello del catálogo", async () => {
+    /*
+      Es lo que le dice al navegador del VISITANTE que sus precios cacheados
+      ya no sirven. Sin esto, el cambio de porcentaje no se ve del otro lado
+      hasta media hora, y recargar no alcanza.
+    */
+    getDoc.mockResolvedValue(documento({ sinPrecios: false, sello: "v7" }));
+    expect((await obtenerConfigTienda()).sello).toBe("v7");
+  });
+
+  it("sin sello guardado devuelve null y no undefined", async () => {
+    // null es "no hay sello"; undefined es "todavía no se leyó la config", y
+    // la tienda espera por uno y no por el otro.
+    getDoc.mockResolvedValue(documento({ sinPrecios: false }));
+    expect((await obtenerConfigTienda()).sello).toBeNull();
+  });
+
+  it("si la lectura falla, el sello es null y no frena la tienda", async () => {
+    getDoc.mockRejectedValue(new Error("sin permiso"));
+    expect((await obtenerConfigTienda()).sello).toBeNull();
   });
 
   it("no vuelve a leer mientras el cache esta vigente", async () => {
@@ -73,7 +95,7 @@ describe("obtenerConfigTienda", () => {
 
   it("sin documento, la tienda muestra precios", async () => {
     getDoc.mockResolvedValue({ exists: () => false });
-    expect(await obtenerConfigTienda()).toEqual({ sinPrecios: false });
+    expect(await obtenerConfigTienda()).toEqual({ sinPrecios: false, sello: null });
   });
 
   it("si la lectura falla, NO se muestran precios", async () => {
@@ -81,7 +103,7 @@ describe("obtenerConfigTienda", () => {
     // lectura; mostrar un precio que el dueño apago hay que arreglarlo
     // hablando con una persona.
     getDoc.mockRejectedValue(new Error("sin permiso"));
-    expect(await obtenerConfigTienda()).toEqual({ sinPrecios: true });
+    expect(await obtenerConfigTienda()).toEqual({ sinPrecios: true, sello: null });
   });
 });
 
@@ -146,13 +168,49 @@ describe("guardar", () => {
   });
 });
 
+describe("marcarCatalogoCambiado", () => {
+  /*
+    Lo llama el panel cada vez que un precio publicado cambia. Es la única
+    forma de alcanzar el navegador de alguien que ya tiene la tienda
+    abierta: su caché compara el sello y se da cuenta solo.
+  */
+  it("escribe un sello en el documento público", async () => {
+    await marcarCatalogoCambiado();
+    expect(rutaDe(setDoc.mock.calls[0])).toBe("config/tienda");
+    expect(typeof setDoc.mock.calls[0][1].sello).toBe("string");
+  });
+
+  it("no pisa el modo presupuesto", async () => {
+    // Van en el mismo documento: escribirlo entero apagaría el modo.
+    await marcarCatalogoCambiado();
+    expect(setDoc.mock.calls[0][1]).not.toHaveProperty("sinPrecios");
+    expect(setDoc.mock.calls[0][2]).toEqual({ merge: true });
+  });
+
+  it("un sello nuevo es distinto del anterior", async () => {
+    const uno = await marcarCatalogoCambiado();
+    const otro = await marcarCatalogoCambiado();
+    expect(otro).not.toBe(uno);
+  });
+
+  it("deja el caché al día, sin volver a leer", async () => {
+    // El admin acaba de republicar: su propia tienda tiene que mostrarlo ya.
+    getDoc.mockResolvedValue(documento({ sinPrecios: false, sello: "viejo" }));
+    await obtenerConfigTienda();
+    const nuevo = await marcarCatalogoCambiado();
+
+    expect((await obtenerConfigTienda()).sello).toBe(nuevo);
+    expect(getDoc).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("leerConfigPrecios: para el panel", () => {
   it("trae los dos valores, de los dos documentos", async () => {
     getDoc
       .mockResolvedValueOnce(documento({ sinPrecios: true }))
       .mockResolvedValueOnce(documento({ recargo: 40 }));
 
-    expect(await leerConfigPrecios()).toEqual({
+    expect(await leerConfigPrecios()).toMatchObject({
       sinPrecios: true,
       recargo: 40,
     });

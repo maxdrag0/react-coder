@@ -22,7 +22,7 @@ import {
   uploadFile,
   uploadFiles,
 } from "../../services/firebase/storageFirebase";
-import { invalidarCatalogo } from "../../services/firebase/cacheCatalogo";
+import { publicarCambioDeCatalogo } from "../../services/firebase/publicarCatalogo";
 import { obtenerMargen } from "../../services/firebase/configFirebase";
 import {
   obtenerCostos,
@@ -369,7 +369,7 @@ const AdminDashboard = () => {
         await crearProducto(datos, codigo || null);
       }
 
-      invalidarCatalogo();
+      await publicarCambioDeCatalogo();
       await cargar();
       cerrarModal();
     } catch (error) {
@@ -404,7 +404,7 @@ const AdminDashboard = () => {
     if (!acepta) return;
     try {
       await eliminarProducto(codigo);
-      invalidarCatalogo();
+      await publicarCambioDeCatalogo();
       setSeleccion(new Set());
       await cargar();
     } catch (error) {
@@ -454,7 +454,7 @@ const AdminDashboard = () => {
     setEnLote(true);
     try {
       await actualizarEstados([...seleccion], estado);
-      invalidarCatalogo();
+      await publicarCambioDeCatalogo();
       setSeleccion(new Set());
       await cargar();
     } catch (error) {
@@ -482,7 +482,7 @@ const AdminDashboard = () => {
     setEnLote(true);
     try {
       await eliminarProductos([...seleccion]);
-      invalidarCatalogo();
+      await publicarCambioDeCatalogo();
       setSeleccion(new Set());
       await cargar();
     } catch (error) {
@@ -694,10 +694,13 @@ const AdminDashboard = () => {
       {pestana === "lista" && (
         <ListaPreciosPanel
           productos={productos}
-          onAplicado={() => {
-            // El catalogo de la tienda queda cacheado media hora: sin esto,
-            // los precios nuevos no se verian hasta que venza.
-            invalidarCatalogo();
+          onAplicado={async () => {
+            /*
+              El catalogo cacheado de cada visitante dura media hora: sin
+              sellarlo, los precios nuevos no se ven del otro lado hasta
+              que venza, y recargar no alcanza.
+            */
+            await publicarCambioDeCatalogo();
             cargar();
           }}
         />

@@ -42,16 +42,42 @@ const enVuelo = new Map();
 
 const ahora = () => Date.now();
 
-const vigente = (entrada) =>
+/*
+  EL SELLO: cómo se enteran los VISITANTES de que cambiaron los precios.
+
+  `invalidarCatalogo()` solo limpia el navegador donde corre, o sea el del
+  admin. El cliente que tiene la tienda abierta seguía viendo los precios
+  viejos hasta media hora, y recargar no alcanzaba porque esto vive en
+  sessionStorage.
+
+  Así que el catálogo se guarda junto al sello que tenía cuando se armó. El
+  sello está en `config/tienda` —público, una sola lectura— y cambia cada
+  vez que se republica un precio: una lectura de un documento contra un
+  barrido de trescientos.
+
+  `null` significa "no se pudo leer la config". Ahí manda el vencimiento:
+  dejar la tienda sin catálogo porque no se pudo leer un sello sería
+  apagarla por el campo menos importante.
+*/
+const selloAlDia = (entrada, sello) =>
+  sello === null || sello === undefined || entrada.sello === sello;
+
+const vigente = (entrada, sello) =>
   entrada &&
   entrada.version === VERSION &&
   Array.isArray(entrada.items) &&
-  ahora() - entrada.guardadoEn < VIDA_MS;
+  ahora() - entrada.guardadoEn < VIDA_MS &&
+  selloAlDia(entrada, sello);
 
-export const leerCatalogo = (categoria) => {
+/**
+ * @param {string|null} categoria
+ * @param {string|null} [sello] el sello publicado hoy. Sin él manda solo el
+ *   vencimiento, que es lo que pasaba antes de que existiera.
+ */
+export const leerCatalogo = (categoria, sello) => {
   const clave = categoria ?? "__todas__";
 
-  if (enMemoria?.clave === clave && vigente(enMemoria)) {
+  if (enMemoria?.clave === clave && vigente(enMemoria, sello)) {
     return enMemoria.items;
   }
 
@@ -59,7 +85,7 @@ export const leerCatalogo = (categoria) => {
     const crudo = sessionStorage.getItem(`${CLAVE}:${clave}`);
     if (!crudo) return null;
     const entrada = JSON.parse(crudo);
-    if (!vigente(entrada)) return null;
+    if (!vigente(entrada, sello)) return null;
     enMemoria = { clave, ...entrada };
     return entrada.items;
   } catch {
@@ -68,7 +94,14 @@ export const leerCatalogo = (categoria) => {
   }
 };
 
-export const guardarCatalogo = (categoria, items) => {
+/**
+ * @param {string|null} categoria
+ * @param {Array} items
+ * @param {string|null} [sello] con qué sello se armó esto. Se guarda al
+ *   lado: una entrada sin sello no se puede comparar con el de hoy, así que
+ *   deja de servir en cuanto hay uno.
+ */
+export const guardarCatalogo = (categoria, items, sello = null) => {
   /*
     Un catálogo vacío no se guarda. Vacío no es una respuesta que valga la
     pena recordar: o es un error que se va a arreglar, o es una categoría sin
@@ -83,7 +116,7 @@ export const guardarCatalogo = (categoria, items) => {
   if (!Array.isArray(items) || items.length === 0) return;
 
   const clave = categoria ?? "__todas__";
-  const entrada = { version: VERSION, items, guardadoEn: ahora() };
+  const entrada = { version: VERSION, items, guardadoEn: ahora(), sello };
 
   enMemoria = { clave, ...entrada };
 

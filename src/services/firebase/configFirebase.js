@@ -21,7 +21,19 @@ import {
 */
 const TIENDA = ["config", "tienda"];
 const MARGEN = ["config", "margen"];
-const VIDA_MS = 30 * 60 * 1000;
+
+/*
+  Un minuto, no media hora.
+
+  Esta lectura trae el SELLO del catálogo, que es cómo se entera el
+  navegador de un visitante de que los precios cambiaron. Cacheado media
+  hora, el sello llegaba tan tarde como los precios que venía a corregir.
+
+  Un minuto cuesta, en el peor caso, una lectura de un documento por minuto
+  y por persona. Lo que protege es el barrido del catálogo, que son
+  trescientas.
+*/
+const VIDA_MS = 60 * 1000;
 
 /*
   Cuando la lectura de la tienda FALLA, no se muestran precios.
@@ -31,17 +43,32 @@ const VIDA_MS = 30 * 60 * 1000;
   presupuesto por un rato. Lo segundo se arregla solo cuando vuelve la
   lectura; lo primero hay que arreglarlo hablando con una persona.
 */
-const ANTE_LA_DUDA = { sinPrecios: true };
+const ANTE_LA_DUDA = { sinPrecios: true, sello: null };
 
 let cacheTienda = null;
+let sellos = 0;
 
 const refTienda = () => doc(db, ...TIENDA);
 const refMargen = () => doc(db, ...MARGEN);
+
+/*
+  El sello: con qué versión del catálogo se armó lo que el visitante tiene
+  cacheado. Cambia cada vez que se republica un precio.
+
+  `null` es "no hay sello" —una tienda que nunca republicó— y es distinto de
+  `undefined`, que es "todavía no se leyó la config". La tienda espera por
+  uno y no por el otro.
+*/
+const selloDe = (datos) => {
+  const sello = datos?.sello;
+  return typeof sello === "string" && sello.length > 0 ? sello : null;
+};
 
 const tiendaDesde = (snap) => ({
   sinPrecios: snap.exists()
     ? sinPreciosValido(snap.data()?.sinPrecios)
     : SIN_PRECIOS_POR_DEFECTO,
+  sello: snap.exists() ? selloDe(snap.data()) : null,
 });
 
 /**
@@ -98,8 +125,40 @@ export const guardarMargen = async (valor) => {
 export const guardarSinPrecios = async (valor) => {
   const sinPrecios = sinPreciosValido(valor);
   await setDoc(refTienda(), { sinPrecios }, { merge: true });
-  cacheTienda = { valor: { sinPrecios }, guardadoEn: Date.now() };
+  // El sello que ya estaba se conserva: lo escribe otra cosa, y perderlo
+  // acá dejaría al catálogo cacheado sin con qué compararse.
+  cacheTienda = {
+    valor: { sello: cacheTienda?.valor?.sello ?? null, sinPrecios },
+    guardadoEn: Date.now(),
+  };
   return sinPrecios;
+};
+
+/**
+ * Sella el catálogo: avisa que los precios publicados cambiaron.
+ *
+ * Es la ÚNICA forma de alcanzar el navegador de alguien que ya tiene la
+ * tienda abierta. Su caché del catálogo vive en sessionStorage, dura media
+ * hora y sobrevive a la recarga; lo que no sobrevive es un sello que dejó
+ * de coincidir.
+ *
+ * Va en el documento público porque lo tiene que leer cualquiera, y no
+ * revela nada: es una marca de tiempo.
+ *
+ * @returns {Promise<string>} el sello nuevo
+ */
+export const marcarCatalogoCambiado = async () => {
+  /*
+    El contador va además de la hora: dos republicaciones en el mismo
+    milisegundo darían el mismo sello, y la segunda no invalidaría nada.
+  */
+  const sello = `${Date.now()}-${++sellos}`;
+  await setDoc(refTienda(), { sello }, { merge: true });
+  cacheTienda = {
+    valor: { ...(cacheTienda?.valor ?? { sinPrecios: false }), sello },
+    guardadoEn: Date.now(),
+  };
+  return sello;
 };
 
 /** Para el panel, que necesita los dos valores exactos y sin caché. */

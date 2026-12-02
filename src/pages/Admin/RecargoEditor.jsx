@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import {
   leerConfigPrecios,
   guardarMargen,
+  marcarCatalogoCambiado,
 } from "../../services/firebase/configFirebase";
-import { actualizarProducto } from "../../services/firebase/productosFirebase";
+import { actualizarPreciosEnLote } from "../../services/firebase/productosFirebase";
 import { invalidarCatalogo } from "../../services/firebase/cacheCatalogo";
 import { recalculoDe, sinCosto } from "./recalcularPrecios";
 import { precioConRecargo, recargoValido } from "../../constants/recargo";
@@ -76,13 +77,18 @@ function RecargoEditor({ costos, publicados = [], onAplicado }) {
     try {
       const r = await guardarMargen(valor);
 
-      for (const cambio of cambios) {
-        await actualizarProducto(cambio.codigo, {
-          presentaciones: cambio.presentaciones,
-          ...(cambio.modelos ? { modelos: cambio.modelos } : {}),
-        });
-      }
+      await actualizarPreciosEnLote(cambios);
 
+      /*
+        El sello va DESPUÉS de los precios: es lo que le avisa al navegador
+        de un visitante que lo que tiene cacheado dejó de servir. Sellar
+        antes dejaría a todos volviendo a pedir un catálogo que todavía
+        tiene los precios viejos.
+      */
+      await marcarCatalogoCambiado();
+
+      // Y el caché de este navegador, que el sello no alcanza a limpiar
+      // porque ya lo leyó.
       invalidarCatalogo();
       setValor(String(r));
       setGuardado(r);

@@ -161,6 +161,36 @@ export const actualizarEstados = async (codigos, estado) => {
   }
 };
 
+/**
+ * Reescribe los precios publicados de varios productos a la vez.
+ *
+ * EN UN LOTE Y NO DE A UNO. Cambiar el porcentaje toca el catálogo entero:
+ * de a una escritura, un corte a mitad de camino deja una parte de la
+ * tienda con el precio nuevo y otra con el viejo, y no hay forma de saber
+ * cuál es cuál. Un lote entra entero o no entra.
+ *
+ * Solo toca `presentaciones` y `modelos`: lo demás del producto —nombre,
+ * foto, estado, stock— no tiene nada que ver con un cambio de margen.
+ *
+ * @param {Array<{codigo: string, presentaciones: object, modelos?: Array}>} cambios
+ */
+export const actualizarPreciosEnLote = async (cambios = []) => {
+  for (const lote of enLotes(cambios)) {
+    const batch = writeBatch(db);
+    for (const cambio of lote) {
+      batch.set(
+        refDe(cambio.codigo),
+        {
+          presentaciones: cambio.presentaciones ?? null,
+          ...(Array.isArray(cambio.modelos) ? { modelos: cambio.modelos } : {}),
+        },
+        { merge: true },
+      );
+    }
+    await batch.commit();
+  }
+};
+
 export const eliminarProductos = async (codigos) => {
   for (const lote of enLotes(codigos)) {
     const batch = writeBatch(db);

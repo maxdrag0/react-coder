@@ -14,12 +14,36 @@ import { conRecargo } from "@/constants/recargo";
   qué va a pasar, que sobre treinta y un precios no es un detalle.
 */
 
+/*
+  Los precios de un producto, en una lista plana y comparable.
+
+  Es para saber si el producto YA está al día. Sin eso, cambiar el
+  porcentaje reescribía el catálogo entero aunque no cambiara nada: una
+  escritura de Firestore regalada por producto, y un botón que no podía
+  distinguir "no hay nada que hacer" de "hay treinta y uno desalineados".
+*/
+const huellaDePrecios = (datos) => {
+  const salida = [];
+
+  for (const [clave, valor] of Object.entries(datos?.presentaciones ?? {})) {
+    salida.push(`${clave}:${valor?.precio ?? ""}`);
+  }
+
+  for (const m of Array.isArray(datos?.modelos) ? datos.modelos : []) {
+    for (const [clave, valor] of Object.entries(m?.presentaciones ?? {})) {
+      salida.push(`${m?.id}.${clave}:${valor?.precio ?? ""}`);
+    }
+  }
+
+  return salida.sort().join("|");
+};
+
 /**
  * @param {Map} costos los documentos de la colección `costos`
  * @param {Array} publicados el catálogo como está hoy
  * @param {number} margen el porcentaje nuevo
  * @returns {Array<{codigo, antes, ahora, presentaciones, modelos}>} un
- *   renglón por producto que CAMBIA de precio
+ *   renglón por producto cuyo precio publicado NO es el que corresponde
  */
 export const recalculoDe = (costos, publicados = [], margen = 0) => {
   const cambios = [];
@@ -35,6 +59,17 @@ export const recalculoDe = (costos, publicados = [], margen = 0) => {
       },
       margen,
     );
+
+    /*
+      Se compara el precio publicado contra el que corresponde, y NO el
+      porcentaje viejo contra el nuevo.
+
+      Es lo que detecta un producto que quedó publicando su costo —guardado
+      desde un panel viejo, por ejemplo—: ahí el porcentaje guardado no
+      cambió, así que mirar el porcentaje no lo encuentra nunca, y el botón
+      quedaba apagado justo cuando más hacía falta.
+    */
+    if (huellaDePrecios(producto) === huellaDePrecios(conMargen)) continue;
 
     const antes = producto.presentaciones?.unitario?.precio ?? null;
     const ahora = conMargen.presentaciones?.unitario?.precio ?? null;

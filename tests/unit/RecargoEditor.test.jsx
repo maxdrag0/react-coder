@@ -162,9 +162,44 @@ describe("RecargoEditor: cambiar el porcentaje", () => {
     expect(boton()).toHaveTextContent(/2 precios/i);
   });
 
-  it("sin cambio de porcentaje el botón está apagado", async () => {
+  it("sin cambio de porcentaje y con todo al día, el botón está apagado", async () => {
+    // Con el 35 guardado, los dos publicados ya son costo + 35%.
     await montarCargado();
     expect(boton()).toBeDisabled();
+  });
+
+  it("con un precio desalineado se puede apretar, sin tocar el porcentaje", async () => {
+    /*
+      ES EL CASO QUE IMPORTA. Un producto guardado desde un panel viejo
+      quedó publicando su costo. El porcentaje es el correcto, así que
+      exigir que cambie dejaba el botón apagado justo cuando más hacía
+      falta, y la única salida era un script.
+    */
+    const fugado = [
+      { codigo: "A12", nombre: "Artemisa", presentaciones: { unitario: { precio: 10000 } } },
+    ];
+    montar({ publicados: fugado });
+    await waitFor(() => expect(campo()).toBeInTheDocument());
+
+    expect(boton()).toBeEnabled();
+    expect(boton()).toHaveTextContent(/1 precio/i);
+  });
+
+  it("y al apretarlo lo republica", async () => {
+    const usuario = userEvent.setup();
+    const fugado = [
+      { codigo: "A12", nombre: "Artemisa", presentaciones: { unitario: { precio: 10000 } } },
+    ];
+    montar({ publicados: fugado });
+    await waitFor(() => expect(campo()).toBeInTheDocument());
+
+    await usuario.click(boton());
+
+    await waitFor(() => expect(actualizarPreciosEnLote).toHaveBeenCalled());
+    const [cambios] = actualizarPreciosEnLote.mock.calls[0];
+    // 10.000 + el 35% guardado = 13.500.
+    expect(cambios[0].presentaciones.unitario.precio).toBe(13500);
+    expect(marcarCatalogoCambiado).toHaveBeenCalled();
   });
 
   it("si falla la escritura lo dice, y no sella", async () => {

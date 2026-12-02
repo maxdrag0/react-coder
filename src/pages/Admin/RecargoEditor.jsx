@@ -52,7 +52,7 @@ function RecargoEditor({ costos, publicados = [], onAplicado }) {
   }, []);
 
   const pendiente = recargoValido(valor);
-  const hayCambio = guardado !== null && pendiente !== guardado;
+  const cambioDePorcentaje = guardado !== null && pendiente !== guardado;
 
   /*
     Guardar el porcentaje YA NO ALCANZA.
@@ -70,6 +70,20 @@ function RecargoEditor({ costos, publicados = [], onAplicado }) {
   */
   const cambios = recalculoDe(costos, publicados, pendiente);
   const faltanCosto = sinCosto(costos, publicados);
+
+  /*
+    Se puede apretar por dos razones, y la segunda es la que faltaba:
+
+    - cambió el porcentaje, o
+    - hay precios publicados que NO son los que corresponden al porcentaje
+      que ya está guardado.
+
+    Lo segundo pasa de verdad: un producto guardado desde un panel viejo
+    queda publicando su costo. Ahí el porcentaje nunca cambió, así que
+    exigirlo dejaba el botón apagado justo cuando más hacía falta y la
+    única salida era un script.
+  */
+  const hayCambio = cambioDePorcentaje || cambios.length > 0;
 
   const alGuardar = async () => {
     setEstado(null);
@@ -160,11 +174,15 @@ function RecargoEditor({ costos, publicados = [], onAplicado }) {
           onClick={alGuardar}
           disabled={!hayCambio || aplicando}
         >
+          {/* El botón dice exactamente qué va a hacer: sobre treinta y un
+              precios, "Guardar" no alcanza para saber a dónde va. */}
           {aplicando
             ? "Aplicando..."
-            : hayCambio && cambios.length
-              ? "Guardar y actualizar " + cambios.length + " precios"
-              : "Guardar recargo"}
+            : cambios.length === 0
+              ? "Guardar recargo"
+              : (cambioDePorcentaje ? "Guardar y actualizar " : "Actualizar ") +
+                cambios.length +
+                (cambios.length === 1 ? " precio" : " precios")}
         </button>
         {faltanCosto.length > 0 && (
           <span className="recargo-estado recargo-estado-error">

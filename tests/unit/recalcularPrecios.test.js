@@ -69,10 +69,35 @@ describe("recalculoDe", () => {
   });
 
   it("nunca calcula sobre el precio publicado", () => {
-    // Si partiera del precio que ya tiene el margen adentro, cada cambio lo
-    // cargaría de nuevo y los precios treparían solos.
-    const dosVeces = recalculoDe(COSTOS, PUBLICADOS, 35);
-    expect(dosVeces[0].ahora).toBe(6700);
+    /*
+      Si partiera del precio que ya tiene el margen adentro, cada cambio lo
+      cargaría de nuevo y los precios treparían solos. Con el margen que ya
+      está aplicado no hay NADA que cambiar, y eso es justo lo que prueba
+      que la cuenta sale del costo.
+    */
+    expect(recalculoDe(COSTOS, PUBLICADOS, 35)).toEqual([]);
+  });
+
+  it("deja afuera los que ya están al día", () => {
+    // Reescribir un precio que no cambia es una escritura de Firestore
+    // regalada, y por producto.
+    const cambios = recalculoDe(COSTOS, PUBLICADOS, 35);
+    expect(cambios).toHaveLength(0);
+  });
+
+  it("incluye el que publica el COSTO aunque el porcentaje no cambie", () => {
+    /*
+      ES EL CASO QUE IMPORTA. Un producto guardado desde un panel viejo
+      quedó publicando su costo. El porcentaje guardado sigue siendo el
+      mismo, así que "cambió el porcentaje" no alcanza para detectarlo: lo
+      que hay que mirar es si el precio publicado es el que corresponde.
+    */
+    const fugado = [
+      { codigo: "A12", nombre: "Artemisa", presentaciones: { unitario: { precio: 4950 } } },
+    ];
+    const cambios = recalculoDe(COSTOS, fugado, 35);
+    expect(cambios).toHaveLength(1);
+    expect(cambios[0].ahora).toBe(6700);
   });
 
   it("deja afuera lo que no tiene costo guardado", () => {

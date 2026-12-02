@@ -212,6 +212,39 @@ describe("GestionarPedido: editar", () => {
   });
 });
 
+describe("GestionarPedido: el presupuesto para el cliente", () => {
+  it("se puede exportar", async () => {
+    await montar();
+    expect(
+      screen.getByRole("button", { name: /exportar presupuesto/i }),
+    ).toBeEnabled();
+  });
+
+  it("baja un archivo con el numero de pedido en el nombre", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    const enlaces = [];
+    const crear = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation((etiqueta) => {
+      const nodo = crear(etiqueta);
+      if (etiqueta === "a") {
+        nodo.click = () => enlaces.push(nodo.download);
+      }
+      return nodo;
+    });
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+
+    await usuario.click(
+      screen.getByRole("button", { name: /exportar presupuesto/i }),
+    );
+
+    expect(enlaces[0]).toMatch(/^presupuesto-ORD-1-/);
+    document.createElement.mockRestore();
+  });
+});
+
 describe("GestionarPedido: estado y nota", () => {
   it("el estado se cambia desde aca", async () => {
     const usuario = userEvent.setup();

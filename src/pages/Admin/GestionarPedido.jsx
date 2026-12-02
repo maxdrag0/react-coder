@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Plus, Save } from "lucide-react";
+import { ArrowLeft, Plus, Save, FileDown } from "lucide-react";
 import {
   obtenerCompraPorId,
   actualizarCompra,
@@ -10,6 +10,7 @@ import { obtenerCostos } from "@/services/firebase/costosFirebase";
 import { ESTADOS_PEDIDO, estadoDePedido } from "@/constants/estadoPedido";
 import { formatearPrecio } from "@/utils/formatearPrecio";
 import { costoDe, cuentaDe } from "./cuentaPedido";
+import { descargarPresupuesto } from "./exportarPresupuesto";
 import {
   cambiarCantidad,
   normalizarCantidad,
@@ -328,6 +329,22 @@ const GestionarPedido = () => {
         >
           <Save size={18} />
           {guardando ? "Guardando..." : "Guardar cambios"}
+        </button>
+
+        {/*
+          Lo que se le manda al cliente: los renglones COMO ESTÁN EN
+          PANTALLA, así el archivo coincide con lo que se está mirando sin
+          obligar a guardar primero. Lleva el precio de página y nada más:
+          ni el costo ni el porcentaje.
+        */}
+        <button
+          type="button"
+          className="boton boton-secundario"
+          onClick={() => descargarPresupuesto({ ...pedido, items }, items)}
+          disabled={items.length === 0}
+        >
+          <FileDown size={18} />
+          Exportar presupuesto
         </button>
       </div>
 

@@ -219,3 +219,47 @@
     min-width: 0;
   }
 }
+
+/*
+  La ficha abierta vive en una fila de la tabla, justo debajo de la del
+  cliente. La celda no lleva el padding de la tabla: adentro hay una ficha
+  con su propio aire y quedaria doble marco.
+*/
+.clientes-fila-detalle > td {
+  padding: 0;
+  background: var(--surface-alto);
+}
+
+.clientes-fila-detalle .contacto-detalle {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+}
+
+/* El encabezado de los pedidos es un boton: pliega y despliega. */
+.contacto-pedidos-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-2) 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.contacto-pedidos-titulo:disabled {
+  color: var(--text-suave);
+  cursor: default;
+}
+
+.contacto-pedidos-titulo svg {
+  transition: transform var(--mov-rapido);
+}
+
+/* La flecha mira a donde va: cerrada abajo, abierta arriba. */
+.contacto-pedidos-titulo svg.girado {
+  transform: rotate(180deg);
+}

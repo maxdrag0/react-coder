@@ -195,11 +195,8 @@ describe("GestionarPedido: editar", () => {
     const usuario = userEvent.setup();
     await montar();
 
-    await usuario.selectOptions(
-      screen.getByLabelText(/producto a agregar/i),
-      "C3",
-    );
-    await usuario.click(screen.getByRole("button", { name: /^agregar$/i }));
+    await usuario.type(screen.getByLabelText(/agregar un producto/i), "candela");
+    await usuario.click(within(screen.getByRole("listbox")).getByRole("option", { name: /candela/i }));
 
     expect(screen.getAllByRole("row")).toHaveLength(3);
   });
@@ -232,10 +229,9 @@ describe("GestionarPedido: editar", () => {
 });
 
 describe("GestionarPedido: agregar un producto", () => {
-  const buscar = () => screen.getByLabelText(/buscar producto/i);
-  const aAgregar = () => screen.getByLabelText(/producto a agregar/i);
+  const buscar = () => screen.getByLabelText(/agregar un producto/i);
 
-  it("el bloque de agregar va ARRIBA de la tabla", async () => {
+  it("el buscador va ARRIBA de la tabla", async () => {
     /*
       Los renglones se suman abajo. Con el control al final, en un pedido de
       quince productos hay que bajar el pedido entero para cargar el
@@ -248,47 +244,42 @@ describe("GestionarPedido: agregar un producto", () => {
     expect(bloque.compareDocumentPosition(tabla) & 4).toBeTruthy();
   });
 
-  it("el buscador filtra los productos de la lista", async () => {
-    // Elegir en una lista de trescientos desplegandola a mano es inservible.
-    const usuario = userEvent.setup();
-    await montar();
-
-    expect(within(aAgregar()).getAllByRole("option")).toHaveLength(3);
-
-    await usuario.type(buscar(), "candela");
-
-    const opciones = within(aAgregar()).getAllByRole("option");
-    expect(opciones).toHaveLength(2);
-    expect(opciones[1]).toHaveTextContent(/candela/i);
-  });
-
-  it("también busca por código, que es lo que dicta el proveedor", async () => {
-    const usuario = userEvent.setup();
-    await montar();
-
-    await usuario.type(buscar(), "C3");
-
-    expect(within(aAgregar()).getAllByRole("option")).toHaveLength(2);
-  });
-
-  it("cuando no coincide nada lo dice", async () => {
-    const usuario = userEvent.setup();
-    await montar();
-
-    await usuario.type(buscar(), "zzz");
-
-    expect(screen.getByText(/ningún producto coincide/i)).toBeInTheDocument();
-  });
-
-  it("al agregar, la búsqueda se limpia", async () => {
-    // Lo próximo que se agregue es casi siempre otra cosa.
+  it("se escribe y se elige: elegir YA lo agrega", async () => {
+    /*
+      Antes era un select más un botón: desplegar trescientos productos,
+      bajar hasta encontrarlo y después confirmar. Dos pasos para algo que
+      no tiene nada que confirmar.
+    */
     const usuario = userEvent.setup();
     await montar();
 
     await usuario.type(buscar(), "candela");
-    await usuario.selectOptions(aAgregar(), "C3");
-    await usuario.click(screen.getByRole("button", { name: /^agregar$/i }));
+    await usuario.click(within(screen.getByRole("listbox")).getByRole("option", { name: /candela/i }));
 
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+  });
+
+  it("el renglón nuevo entra con el precio publicado de hoy", async () => {
+    // La candela se publica a 5.600.
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(buscar(), "candela");
+    await usuario.click(within(screen.getByRole("listbox")).getByRole("option", { name: /candela/i }));
+
+    expect(
+      screen.getByLabelText(/precio de pagina de candela/i),
+    ).toHaveValue(5600);
+  });
+
+  it("y se puede agregar el siguiente sin tocar el mouse", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(buscar(), "candela");
+    await usuario.keyboard("{ArrowDown}{Enter}");
+
+    expect(screen.getAllByRole("row")).toHaveLength(3);
     expect(buscar()).toHaveValue("");
   });
 });

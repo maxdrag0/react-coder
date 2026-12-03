@@ -191,11 +191,60 @@ describe("PanelClientes: la lista", () => {
 });
 
 describe("PanelClientes: la ficha abierta", () => {
+  it("se abre JUSTO DEBAJO de su fila, no al final de la lista", async () => {
+    /*
+      Con treinta clientes, abrir el quinto y tener que bajar hasta el
+      final para verlo —y volver a subir— es scroll puro, y en el celular
+      es peor.
+    */
+    const usuario = userEvent.setup();
+    await montar();
+
+    await abrir(usuario, "Ana Pérez");
+
+    // El botón de la fila, no el título de la ficha: el nombre está en los dos.
+    const filaDeAna = screen
+      .getByRole("button", { name: "Ana Pérez" })
+      .closest("tr");
+    const ficha = screen.getByRole("button", { name: /nuevo pedido/i });
+    // La ficha vive en la fila siguiente a la de Ana.
+    expect(filaDeAna.nextElementSibling.contains(ficha)).toBe(true);
+  });
+
+  it("los pedidos arrancan plegados", async () => {
+    /*
+      Lo que se viene a hacer acá casi siempre es mirar el teléfono o
+      abrirle un pedido nuevo; el historial de quien compró quince veces
+      empuja todo eso fuera de la pantalla.
+    */
+    const usuario = userEvent.setup();
+    await montar();
+
+    await abrir(usuario, "Beto Gómez");
+
+    expect(screen.getByRole("button", { name: /pedidos \(1\)/i })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.queryByText("MAN-1")).toBeNull();
+  });
+
+  it("y se despliegan desde su encabezado", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    await abrir(usuario, "Beto Gómez");
+    await usuario.click(screen.getByRole("button", { name: /pedidos \(1\)/i }));
+
+    expect(screen.getByText("MAN-1")).toBeInTheDocument();
+  });
+
   it("muestra los pedidos de esa persona y no los de otra", async () => {
     const usuario = userEvent.setup();
     await montar();
 
     await abrir(usuario, "Beto Gómez");
+    await usuario.click(screen.getByRole("button", { name: /pedidos \(1\)/i }));
 
     expect(screen.getByText("MAN-1")).toBeInTheDocument();
     expect(screen.queryByText("ORD-9")).toBeNull();
@@ -207,6 +256,7 @@ describe("PanelClientes: la ficha abierta", () => {
     await montar();
 
     await abrir(usuario, "Beto Gómez");
+    await usuario.click(screen.getByRole("button", { name: /pedidos \(1\)/i }));
 
     expect(screen.getByText(/a cotizar/i)).toBeInTheDocument();
   });

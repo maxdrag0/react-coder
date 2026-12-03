@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserPlus, Search } from "lucide-react";
 import { crearPedidoManual } from "@/services/firebase/comprasFirebase";
@@ -43,16 +43,6 @@ const PanelClientes = ({ pedidos = [] }) => {
     () => contactos.filter((c) => coincide(c, texto)),
     [contactos, texto],
   );
-
-  /*
-    El contacto abierto se vuelve a buscar en la lista en vez de guardarse
-    entero: después de guardar una ficha o de crear un pedido, la lista se
-    recarga y el objeto que estaba en el estado quedaría viejo —sin el
-    pedido nuevo en la cuenta, por ejemplo—.
-  */
-  const contactoAbierto = abierto
-    ? contactos.find((c) => c.id === abierto) ?? null
-    : null;
 
   const guardarFicha = async (datos) => {
     const ficha = await guardar(editando?.id ?? null, datos);
@@ -159,28 +149,53 @@ const PanelClientes = ({ pedidos = [] }) => {
               </thead>
               <tbody>
                 {visibles.map((c) => (
-                  <tr
-                    key={c.id}
-                    className={abierto === c.id ? "clientes-fila-abierta" : ""}
-                  >
-                    <td data-etiqueta="Cliente">
-                      <button
-                        type="button"
-                        className="clientes-nombre"
-                        onClick={() => setAbierto(abierto === c.id ? null : c.id)}
-                      >
-                        {c.nombre || "—"}
-                      </button>
-                    </td>
-                    <td data-etiqueta="Teléfono">{c.telefono || "—"}</td>
-                    <td data-etiqueta="Origen">
-                      {c.origen === "cuenta" ? "Cuenta" : "Ficha"}
-                    </td>
-                    <td data-etiqueta="Pedidos">{c.pedidos}</td>
-                    <td data-etiqueta="Último">
-                      {c.ultimo ? fecha(c.ultimo) : "—"}
-                    </td>
-                  </tr>
+                  /*
+                    La ficha se abre JUSTO DEBAJO de su fila y no al final
+                    de la lista: con treinta clientes, abrir el quinto y
+                    tener que bajar hasta el final para verlo —y volver a
+                    subir— es scroll puro, y en el celular es peor.
+                  */
+                  <Fragment key={c.id}>
+                    <tr
+                      className={abierto === c.id ? "clientes-fila-abierta" : ""}
+                    >
+                      <td data-etiqueta="Cliente">
+                        <button
+                          type="button"
+                          className="clientes-nombre"
+                          aria-expanded={abierto === c.id}
+                          onClick={() =>
+                            setAbierto(abierto === c.id ? null : c.id)
+                          }
+                        >
+                          {c.nombre || "—"}
+                        </button>
+                      </td>
+                      <td data-etiqueta="Teléfono">{c.telefono || "—"}</td>
+                      <td data-etiqueta="Origen">
+                        {c.origen === "cuenta" ? "Cuenta" : "Ficha"}
+                      </td>
+                      <td data-etiqueta="Pedidos">{c.pedidos}</td>
+                      <td data-etiqueta="Último">
+                        {c.ultimo ? fecha(c.ultimo) : "—"}
+                      </td>
+                    </tr>
+
+                    {abierto === c.id && (
+                      <tr className="clientes-fila-detalle">
+                        <td colSpan={5}>
+                          <DetalleContacto
+                            contacto={c}
+                            pedidos={pedidos}
+                            creando={creando}
+                            onEditar={setEditando}
+                            onBorrar={borrarFicha}
+                            onNuevoPedido={nuevoPedido}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -191,17 +206,6 @@ const PanelClientes = ({ pedidos = [] }) => {
               No hay clientes que coincidan. Con “Cliente nuevo” cargás a
               alguien que te escribió por fuera de la página.
             </p>
-          )}
-
-          {contactoAbierto && (
-            <DetalleContacto
-              contacto={contactoAbierto}
-              pedidos={pedidos}
-              creando={creando}
-              onEditar={setEditando}
-              onBorrar={borrarFicha}
-              onNuevoPedido={nuevoPedido}
-            />
           )}
         </>
       )}

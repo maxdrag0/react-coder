@@ -1,0 +1,99 @@
+/*
+  El buscador de productos: se escribe y la lista aparece abajo.
+
+  La lista va en `position: absolute` para que no empuje la tabla hacia
+  abajo cada vez que se escribe una letra: con la tabla moviéndose, el
+  renglón que se estaba mirando se va de lugar.
+*/
+.buscaprod {
+  position: relative;
+  display: grid;
+  gap: var(--e-1);
+  /* min-width 0, o el ancho intrínseco del input empuja el panel y mete
+     scroll lateral en celular. */
+  min-width: 0;
+  flex: 1 1 22rem;
+}
+
+.buscaprod > label {
+  font-size: var(--t-sm);
+  color: var(--text-suave);
+}
+
+.buscaprod-campo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--e-3);
+  color: var(--text-suave);
+  background: var(--surface-alto);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-control);
+}
+
+.buscaprod-campo:focus-within {
+  border-color: var(--gold-linea);
+}
+
+.buscaprod-campo input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--e-2) 0;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.buscaprod-lista {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: var(--e-1) 0 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-control);
+  box-shadow: var(--elev-1);
+  overflow: hidden;
+}
+
+.buscaprod-opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  width: 100%;
+  /* 44px de alto: se toca con el dedo en el celular. */
+  min-height: 44px;
+  padding: var(--e-2) var(--e-3);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Una sola marca para el mouse y para el teclado: resaltar distinto según
+   cómo se llegó hace dudar de cuál se va a elegir con Enter. */
+.buscaprod-opcion.resaltada {
+  background: var(--surface-alto);
+}
+
+.buscaprod-opcion code {
+  font-size: var(--t-xs);
+  color: var(--text-suave);
+}
+
+.buscaprod-vacio {
+  padding: var(--e-3);
+  color: var(--text-suave);
+  font-size: var(--t-sm);
+}

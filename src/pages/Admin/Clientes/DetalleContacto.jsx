@@ -1,5 +1,12 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FilePlus, Pencil, Trash2, MessageCircle } from "lucide-react";
+import {
+  FilePlus,
+  Pencil,
+  Trash2,
+  MessageCircle,
+  ChevronDown,
+} from "lucide-react";
 import { formatearPrecio } from "@/utils/formatearPrecio";
 import { paraWhatsapp } from "@/utils/telefono";
 import { estadoDePedido, etiquetaDePedido } from "@/constants/estadoPedido";
@@ -24,6 +31,8 @@ const DetalleContacto = ({
   onNuevoPedido,
   creando,
 }) => {
+  const [abiertos, setAbiertos] = useState(false);
+
   const suyos = pedidos.filter((p) =>
     contacto.uid
       ? p?.buyer?.uid === contacto.uid
@@ -109,7 +118,26 @@ const DetalleContacto = ({
 
       {contacto.nota && <p className="contacto-nota">{contacto.nota}</p>}
 
-      <h4>Pedidos ({suyos.length})</h4>
+      {/*
+        Los pedidos arrancan PLEGADOS. Lo que se viene a hacer acá casi
+        siempre es mirar el teléfono o abrirle un pedido nuevo; el
+        historial de alguien que compró quince veces empuja todo eso fuera
+        de la pantalla.
+      */}
+      <button
+        type="button"
+        className="contacto-pedidos-titulo"
+        onClick={() => setAbiertos((v) => !v)}
+        aria-expanded={abiertos}
+        disabled={suyos.length === 0}
+      >
+        <ChevronDown
+          size={18}
+          className={abiertos ? "girado" : ""}
+          aria-hidden="true"
+        />
+        Pedidos ({suyos.length})
+      </button>
 
       {suyos.length === 0 ? (
         <p className="contacto-vacio">
@@ -117,6 +145,7 @@ const DetalleContacto = ({
           exportás el presupuesto.
         </p>
       ) : (
+        abiertos && (
         <table className="admin-table">
           <thead>
             <tr>
@@ -155,6 +184,7 @@ const DetalleContacto = ({
             ))}
           </tbody>
         </table>
+        )
       )}
     </section>
   );

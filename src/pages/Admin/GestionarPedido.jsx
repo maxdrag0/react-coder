@@ -35,6 +35,7 @@ import {
   totalDe,
 } from "./editarRenglones";
 import FilaGestion from "./FilaGestion";
+import BuscadorProducto from "./BuscadorProducto";
 import PresupuestoImprimible from "./PresupuestoImprimible";
 import { volverDesdePedido } from "./navegacionPanel";
 import "./GestionarPedido.css";
@@ -82,8 +83,6 @@ const GestionarPedido = () => {
   const [descuento, setDescuento] = useState("");
   const [nota, setNota] = useState("");
   const [estado, setEstado] = useState("nuevo");
-  const [aAgregar, setAAgregar] = useState("");
-  const [busqueda, setBusqueda] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -136,19 +135,6 @@ const GestionarPedido = () => {
 
   const productoPorCodigo = (codigo) =>
     productos.find((p) => p.codigo === codigo);
-
-  /*
-    Por nombre o por código: Max se sabe los códigos de la lista del
-    proveedor y a veces es lo único que tiene a mano cuando alguien le
-    dicta un pedido por teléfono.
-  */
-  const encontrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    if (!q) return productos;
-    return productos.filter((p) =>
-      `${p.nombre ?? ""} ${p.codigo ?? ""}`.toLowerCase().includes(q),
-    );
-  }, [productos, busqueda]);
 
   const guardarCampos = async (campos) => {
     setError("");
@@ -288,62 +274,18 @@ const GestionarPedido = () => {
         de quince productos, el control quedaba al final y había que bajar
         todo el pedido para cargar el siguiente.
 
-        Y con buscador: elegir en una lista de trescientos productos
-        desplegándola a mano es inservible. El texto filtra y el select
-        queda con lo que coincide.
+        Se escribe y se elige. Antes era un select: desplegar trescientos
+        productos y bajar hasta encontrar uno no se puede usar, y menos con
+        alguien esperando del otro lado del teléfono. Elegir ya lo agrega.
       */}
       <div className="gestion-agregar">
-        <div className="gestion-agregar-campo">
-          <label htmlFor="gestion-buscar">Buscar producto</label>
-          <input
-            id="gestion-buscar"
-            type="search"
-            className="gestion-buscar"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Nombre o código"
-          />
-        </div>
-
-        <div className="gestion-agregar-campo">
-          <label htmlFor="gestion-agregar">Producto a agregar</label>
-          <select
-            id="gestion-agregar"
-            className="gestion-select"
-            value={aAgregar}
-            onChange={(e) => setAAgregar(e.target.value)}
-          >
-            <option value="">
-              {encontrados.length === 0
-                ? "Ningún producto coincide"
-                : `Elegir producto (${encontrados.length})`}
-            </option>
-            {encontrados.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          type="button"
-          className="boton boton-secundario"
-          disabled={!aAgregar}
-          onClick={() => {
-            const producto = productoPorCodigo(aAgregar);
-            if (producto) {
-              setItems((actual) => agregarRenglon(actual, producto));
-            }
-            setAAgregar("");
-            // La búsqueda se limpia: lo más probable es que lo próximo que
-            // se agregue sea otra cosa.
-            setBusqueda("");
-          }}
-        >
-          <Plus size={18} />
-          Agregar
-        </button>
+        <BuscadorProducto
+          productos={productos}
+          etiqueta="Agregar un producto"
+          onElegir={(producto) =>
+            setItems((actual) => agregarRenglon(actual, producto))
+          }
+        />
       </div>
 
       <div className="admin-products">

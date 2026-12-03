@@ -117,13 +117,22 @@ export const agregarRenglon = (items, producto, modeloId) => [
 ];
 
 /**
- * Saca un renglón, salvo que sea el último: un pedido sin productos no es un
- * pedido. Para eso está el estado Cancelado.
+ * Saca un renglón. También el último.
+ *
+ * Antes el último se protegía, con el argumento de que un pedido sin
+ * productos no es un pedido. Eso dejó de valer cuando los pedidos se
+ * empezaron a cargar a mano: nacen VACÍOS y se arman renglón por renglón,
+ * así que cero productos es un estado intermedio normal.
+ *
+ * Y mientras tanto rompía lo obvio: si el primer producto que cargaste es
+ * el equivocado, no lo podías corregir sin agregar otro primero.
+ *
+ * Lo que de verdad no puede pasar —confirmar un pedido vacío o mandar un
+ * presupuesto en blanco— lo cuidan `confirmarPresupuesto` y el botón de
+ * exportar, que es donde corresponde.
  */
 export const quitarRenglon = (items, indice) =>
-  items.length <= 1
-    ? items.map((i) => ({ ...i }))
-    : items.filter((_, i) => i !== indice);
+  items.filter((_, i) => i !== indice);
 
 export const totalDe = (items = []) =>
   items.reduce((acc, i) => acc + (i.subtotal ?? 0), 0);

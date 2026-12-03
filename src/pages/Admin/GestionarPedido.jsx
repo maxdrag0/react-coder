@@ -308,7 +308,6 @@ const GestionarPedido = () => {
                 indice={i}
                 productos={productos}
                 costo={costoDe(item, costos)}
-                puedeQuitar={items.length > 1}
                 onProducto={(indice, codigo) =>
                   setItems((actual) =>
                     cambiarProducto(

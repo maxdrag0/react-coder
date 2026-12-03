@@ -581,16 +581,91 @@
 
 /* --- Filtros de pedidos --- */
 
+/*
+  LOS FILTROS DE PEDIDOS.
+
+  Son tres controles —buscar, tipo y estado— y en el celular entraban en
+  cuatro renglones de chips envueltos: media pantalla de filtros antes de
+  ver un solo pedido.
+
+  En la computadora el orden es buscar / tipo / estado. En el celular el
+  BUSCADOR VA PRIMERO: con la pantalla angosta, lo que se hace casi
+  siempre es buscar a alguien que acaba de llamar, y tenerlo abajo de once
+  chips obliga a scrollear para empezar.
+*/
 .pedidos-filtros {
   display: grid;
   gap: var(--e-3);
   margin-bottom: var(--e-4);
+  /* Sin esto, el ancho intrínseco del buscador empuja el panel entero y
+     mete scroll lateral en la página. Ya pasó con los filtros de
+     productos. */
+  min-width: 0;
 }
 
+.pedidos-filtros > * {
+  min-width: 0;
+}
+
+/*
+  El tipo, como control segmentado: son tres y no cambian, así que entran
+  en una sola línea hasta en el celular más angosto. Tres chips sueltos
+  envolvían a dos renglones y no se leían como una sola pregunta.
+*/
+.pedidos-segmentado {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  background: var(--surface-alto);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-pill);
+}
+
+.pedidos-segmento {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  /* Iguales entre sí: tres anchos distintos según el largo del texto se
+     leen como tres cosas de peso distinto. */
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: var(--e-2) var(--e-3);
+  border: none;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text-suave);
+  font-size: var(--t-xs);
+  font-family: var(--fuente);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--mov-rapido),
+    color var(--mov-rapido);
+}
+
+.pedidos-segmento:hover:not(.activo) {
+  color: var(--text);
+}
+
+.pedidos-segmento.activo {
+  background: var(--surface);
+  color: var(--gold);
+  font-weight: 600;
+  box-shadow: var(--elev-1);
+}
+
+/*
+  Los estados son nueve: en el celular se deslizan de costado en vez de
+  apilarse. El scroll vive DENTRO de la tira y no mueve la página, que es
+  lo que molestaba del scroll lateral del panel.
+*/
 .pedidos-chips {
   display: flex;
   gap: var(--e-2);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .pedidos-chip {
@@ -662,6 +737,88 @@
   font-size: var(--t-xs);
   color: var(--text-suave);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- los filtros en el celular ---------- */
+
+@media (max-width: 700px) {
+  /*
+    El buscador arriba de todo: es lo que se usa casi siempre cuando hay
+    alguien del otro lado del teléfono esperando.
+  */
+  .pedidos-filtros {
+    gap: var(--e-2);
+  }
+
+  .pedidos-buscador {
+    max-width: none;
+  }
+
+  /*
+    Los estados en una sola tira que se desliza. `scroll-snap` para que
+    cada chip quede alineado al soltar, y los márgenes negativos para que
+    la tira llegue hasta el borde de la pantalla: así se ve que hay más
+    cosas a la derecha en vez de parecer cortada.
+  */
+  .pedidos-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-inline: calc(var(--e-4) * -1);
+    padding-inline: var(--e-4);
+    padding-bottom: var(--e-1);
+  }
+
+  .pedidos-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pedidos-chip {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    /* 36px de alto: se toca con el dedo sin apuntar. */
+    min-height: 36px;
+  }
+
+  /* La cuenta de resultados, al lado del buscador y no en su propia
+     línea: en una pantalla angosta cada renglón cuesta. */
+  .pedidos-cuenta {
+    text-align: right;
+  }
+}
+
+/*
+  El número que acompaña a cada filtro, como pastilla. Suelto al lado del
+  texto se leía como parte del nombre del estado —"Pagado 0"—, que es
+  justo lo que no es.
+*/
+.pedidos-chip-cuenta,
+.pedidos-segmento .pedidos-chip-cuenta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5em;
+  padding: 1px 0.4em;
+  border-radius: var(--r-pill);
+  background: var(--surface-alto);
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
+}
+
+.pedidos-chip.activo .pedidos-chip-cuenta,
+.pedidos-segmento.activo .pedidos-chip-cuenta {
+  background: var(--gold-linea);
+  color: var(--gold);
+}
+
+/* En cero no hay nada que mirar: se apaga en vez de competir con los que
+   sí tienen algo. */
+.pedidos-chip-cuenta:empty,
+.pedidos-chip-cuenta.vacia {
+  opacity: 0.45;
 }
 
 /* --- Filtros de productos --- */

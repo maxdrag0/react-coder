@@ -27,7 +27,6 @@ const FilaGestion = ({
   onSalirCantidad,
   onPrecio,
   onQuitar,
-  puedeQuitar,
 }) => {
   const nombre = nombreDeItem(item);
   const producto = productos.find((p) => p.codigo === item.codigo);
@@ -124,16 +123,17 @@ const FilaGestion = ({
       </td>
 
       <td data-etiqueta="Acciones">
+        {/*
+          También se puede sacar el último: un pedido a mano nace vacío y
+          se arma renglón por renglón, así que quedar en cero es un estado
+          intermedio normal. Antes, si el primero que cargabas era el
+          equivocado, no lo podías corregir sin agregar otro primero.
+        */}
         <button
           type="button"
-          className="btn-action delete"
+          className="boton boton-peligro"
           onClick={() => onQuitar(indice)}
-          disabled={!puedeQuitar}
-          title={
-            puedeQuitar
-              ? "Quitar del pedido"
-              : "Un pedido sin productos no es un pedido: cancelalo desde el estado"
-          }
+          title="Quitar del pedido"
         >
           <Trash2 size={16} />
           Eliminar

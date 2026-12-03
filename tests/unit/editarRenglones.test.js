@@ -162,9 +162,26 @@ describe("quitarRenglon", () => {
     expect(quitarRenglon(dos, 1)).toHaveLength(1);
   });
 
-  it("NO saca el último: un pedido sin productos no es un pedido", () => {
-    // Para eso está el estado Cancelado.
-    expect(quitarRenglon(ITEMS, 0)).toHaveLength(1);
+  it("saca el último también", () => {
+    /*
+      Antes el último no se podía sacar, con el argumento de que un pedido
+      sin productos no es un pedido. El argumento no se sostiene desde que
+      los pedidos se cargan a mano: nacen VACÍOS y se arman renglón por
+      renglón, así que cero productos es un estado intermedio normal.
+
+      Y mientras tanto rompía lo obvio: si el primer producto que cargaste
+      es el equivocado, no lo podías corregir sin agregar otro primero.
+
+      Lo que de verdad no puede pasar —confirmar o mandar un presupuesto
+      vacío— lo cuidan confirmarPresupuesto y el botón de exportar, que es
+      donde corresponde.
+    */
+    expect(quitarRenglon(ITEMS, 0)).toHaveLength(0);
+  });
+
+  it("no toca el array original", () => {
+    quitarRenglon(ITEMS, 0);
+    expect(ITEMS).toHaveLength(1);
   });
 });
 

@@ -201,9 +201,11 @@ describe("GestionarPedido: editar", () => {
     expect(screen.getAllByRole("row")).toHaveLength(3);
   });
 
-  it("no deja borrar el ultimo renglon", async () => {
+  it("deja borrar el ultimo renglon", async () => {
+    const usuario = userEvent.setup();
     await montar();
-    expect(screen.getByRole("button", { name: /eliminar/i })).toBeDisabled();
+    await usuario.click(screen.getByRole("button", { name: /eliminar/i }));
+    expect(screen.getAllByRole("row")).toHaveLength(1);
   });
 
   it("guarda los renglones, el total y la marca de editado", async () => {

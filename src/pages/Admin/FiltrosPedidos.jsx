@@ -11,12 +11,12 @@ const CHIPS = [
 ];
 
 /*
-  El tipo va en su propia fila y no mezclado con los estados: son dos
-  preguntas distintas —"qué me falta hacer" y "de qué tipo"— y un chip de
-  cada cosa en la misma fila se lee como si fueran excluyentes.
+  El tipo va aparte de los estados: son dos preguntas distintas —"de qué
+  tipo" y "qué me falta hacer"— y mezcladas en una fila se leen como si
+  fueran excluyentes.
 
-  Se separan porque se atienden distinto: un presupuesto espera que lo
-  cotices, un pedido que lo despaches.
+  Son tres y no cambian, así que van como control segmentado: ocupa una
+  sola línea hasta en el celular más angosto.
 */
 const TIPOS = [
   { clave: TODOS, etiqueta: "Todo" },
@@ -24,6 +24,15 @@ const TIPOS = [
   { clave: PEDIDOS, etiqueta: "Pedidos" },
 ];
 
+/*
+  EL ORDEN IMPORTA, y en el celular es al revés que en la computadora.
+
+  En el celular el buscador va PRIMERO: con la pantalla angosta, lo que se
+  hace casi siempre es buscar un pedido puntual —alguien que llamó—, y
+  tenerlo abajo de once chips obliga a scrollear para empezar. El orden
+  visual lo da el CSS; acá el buscador va primero también en el marcado,
+  que es el orden en que lo recorre el teclado.
+*/
 const FiltrosPedidos = ({
   estado,
   onEstado,
@@ -35,23 +44,47 @@ const FiltrosPedidos = ({
   visibles,
 }) => (
   <div className="pedidos-filtros">
+    <div className="pedidos-buscador">
+      <Search size={16} aria-hidden="true" />
+      <input
+        type="search"
+        placeholder="Nombre, email, teléfono, N° de orden o producto"
+        aria-label="Buscar pedidos"
+        value={texto}
+        onChange={(e) => onTexto(e.target.value)}
+      />
+    </div>
+
     {onTipo && (
-      <div className="pedidos-chips" role="group" aria-label="Presupuestos o pedidos">
+      <div
+        className="pedidos-segmentado"
+        role="group"
+        aria-label="Presupuestos o pedidos"
+      >
         {TIPOS.map((t) => (
           <button
             key={t.clave}
             type="button"
-            className={`pedidos-chip ${tipo === t.clave ? "activo" : ""}`}
+            className={`pedidos-segmento ${tipo === t.clave ? "activo" : ""}`}
             onClick={() => onTipo(t.clave)}
             aria-pressed={tipo === t.clave}
           >
             {t.etiqueta}
-            <span className="pedidos-chip-cuenta">{cuenta[t.clave] ?? 0}</span>
+            <span
+              className={`pedidos-chip-cuenta ${cuenta[t.clave] ? "" : "vacia"}`}
+            >
+              {cuenta[t.clave] ?? 0}
+            </span>
           </button>
         ))}
       </div>
     )}
 
+    {/*
+      Los estados son nueve y no entran en una fila del celular. En vez de
+      apilarlos en cuatro renglones, se deslizan de costado: el scroll vive
+      DENTRO de la tira y no mueve la página, que es lo que molestaba.
+    */}
     <div className="pedidos-chips" role="group" aria-label="Filtrar por estado">
       {CHIPS.map((c) => (
         <button
@@ -62,20 +95,13 @@ const FiltrosPedidos = ({
           aria-pressed={estado === c.clave}
         >
           {c.etiqueta}
-          <span className="pedidos-chip-cuenta">{cuenta[c.clave] ?? 0}</span>
+          <span
+            className={`pedidos-chip-cuenta ${cuenta[c.clave] ? "" : "vacia"}`}
+          >
+            {cuenta[c.clave] ?? 0}
+          </span>
         </button>
       ))}
-    </div>
-
-    <div className="pedidos-buscador">
-      <Search size={16} aria-hidden="true" />
-      <input
-        type="search"
-        placeholder="Nombre, email, teléfono, N° de orden o producto"
-        aria-label="Buscar pedidos"
-        value={texto}
-        onChange={(e) => onTexto(e.target.value)}
-      />
     </div>
 
     <p className="pedidos-cuenta">

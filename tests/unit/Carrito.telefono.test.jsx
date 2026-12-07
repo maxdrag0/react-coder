@@ -51,6 +51,8 @@ function montar({ telefono = null } = {}) {
       emailVerified: true,
     },
     isAdmin: false,
+    verificado: true,
+    refrescarVerificacion: async () => true,
     loading: false,
   });
   usePerfilMock.mockReturnValue({

@@ -26,3 +26,16 @@
   cursor: pointer;
   font: inherit;
 }
+
+/* Los dos botones: revisar de nuevo y reenviar. Del mismo tamanio y con
+   aire, que es como se leen como dos opciones del mismo peso. */
+.verificacion-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.verificacion-botones button {
+  flex: 1 1 auto;
+  min-width: 0;
+}

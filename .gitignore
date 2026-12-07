@@ -57,3 +57,9 @@ seleccion.json
 # publicarlos: no van a un repo, ni aunque sea privado.
 LISTA DE PRECIOS*.pdf
 *.pdf
+
+# Fotos sueltas que caen en la raiz al arrastrarlas al panel: son de
+# prueba y no tienen que llegar al repo.
+/*.jpg
+/*.jpeg
+/*.png

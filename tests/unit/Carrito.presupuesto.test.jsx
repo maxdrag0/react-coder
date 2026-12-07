@@ -24,6 +24,8 @@ vi.mock("@/contexts/auth/useAuth", () => ({
       emailVerified: true,
     },
     isAdmin: false,
+    verificado: true,
+    refrescarVerificacion: async () => true,
     loading: false,
   }),
 }));

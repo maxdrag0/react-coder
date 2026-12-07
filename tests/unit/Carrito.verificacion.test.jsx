@@ -28,6 +28,12 @@ vi.mock("@/contexts/auth/useAuth", () => ({
       displayName: "Ana",
       emailVerified: false,
     },
+    /*
+      Sin verificar, y al volver a preguntarle a Firebase sigue sin
+      verificar: es quien todavía no abrió el correo.
+    */
+    verificado: false,
+    refrescarVerificacion: async () => false,
     loading: false,
   }),
 }));
@@ -92,16 +98,23 @@ beforeEach(() => {
 });
 
 describe("Carrito sin el email verificado", () => {
-  it("no deja enviar el pedido", () => {
+  it("el botón se puede apretar igual", () => {
+    /*
+      ANTES ESTABA APAGADO, y eso creaba un callejón sin salida: quien
+      verificaba en otra pestaña se quedaba con el botón muerto, porque la
+      comprobación que vuelve a preguntarle a Firebase está DENTRO del
+      clic y nunca llegaba a correr.
+
+      Ahora se aprieta siempre: si de verdad falta verificar, el pedido no
+      sale y se explica; si ya estaba verificado, entra.
+    */
     montar();
     expect(
       screen.getByRole("button", { name: /enviar pedido/i }),
-    ).toBeDisabled();
+    ).toBeEnabled();
   });
 
-  it("explica por qué y ofrece reenviar el correo", () => {
-    // Un botón apagado sin motivo es peor que uno que falla: la persona no
-    // sabe qué hacer para destrabarlo.
+  it("explica la situación y ofrece reenviar el correo", () => {
     montar();
     expect(screen.getByText(/no está verificado/i)).toBeInTheDocument();
     expect(
@@ -109,7 +122,16 @@ describe("Carrito sin el email verificado", () => {
     ).toBeInTheDocument();
   });
 
-  it("no llama a la API", () => {
+  it("y deja volver a preguntar, para el que ya lo abrió", () => {
+    // El correo se abre en el teléfono y se pide desde la computadora: ahí
+    // el aviso de la otra pestaña no llega.
+    montar();
+    expect(
+      screen.getByRole("button", { name: /ya lo verifiqué/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("no llama a la API mientras nadie apriete nada", () => {
     montar();
     expect(enviarOrden).not.toHaveBeenCalled();
   });

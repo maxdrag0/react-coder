@@ -364,6 +364,58 @@ describe("GestionarPedido: el descuento", () => {
     expect(campos.total).toBe(25200);
   });
 
+  it("si te deja perdiendo, lo avisa", async () => {
+    /*
+      Un descuento grande sobre un margen chico termina en una venta a
+      pérdida, y el número solo no alcanza para darse cuenta: "$-2.000" en
+      el mismo gris que el resto se lee igual que cualquier otra cifra.
+      Acá se decide ceder o no, así que la advertencia va donde está la
+      cuenta.
+    */
+    const usuario = userEvent.setup();
+    await montar();
+
+    // costo 20.000; pagina 28.000 - 50% = 14.000.
+    await usuario.type(descuento(), "50");
+
+    await waitFor(() =>
+      expect(within(cuenta()).getByRole("alert")).toHaveTextContent(
+        /perd|pérdida/i,
+      ),
+    );
+  });
+
+  it("y el número queda marcado como negativo", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    await usuario.type(descuento(), "50");
+
+    await waitFor(() =>
+      expect(
+        within(cuenta()).getByText((t) => t.trim() === "-$6.000"),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("con la diferencia en cero también avisa: trabajar gratis no es vender", async () => {
+    const usuario = userEvent.setup();
+    await montar();
+
+    // 28.000 - 28,6% ≈ 20.000, el costo exacto.
+    await usuario.clear(precioPagina());
+    await usuario.type(precioPagina(), "10000");
+
+    await waitFor(() =>
+      expect(within(cuenta()).getByRole("alert")).toBeInTheDocument(),
+    );
+  });
+
+  it("sin descuento y con ganancia no molesta con avisos", async () => {
+    await montar();
+    expect(within(cuenta()).queryByRole("alert")).toBeNull();
+  });
+
   it("viaja al presupuesto que se descarga", async () => {
     /*
       El archivo en sí lo cuida exportarPresupuesto, que tiene sus propias
@@ -470,7 +522,12 @@ describe("GestionarPedido: confirmar el presupuesto", () => {
       screen.getByRole("button", { name: /confirmar como pedido/i }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/falta cotizar/i);
+    /*
+      Por texto y no por rol: un renglón sin cotizar deja la diferencia en
+      cero, así que la advertencia de venta a pérdida también está en
+      pantalla y las dos son alertas.
+    */
+    expect(await screen.findByText(/falta cotizar/i)).toBeInTheDocument();
     expect(actualizarCompra).not.toHaveBeenCalled();
   });
 });

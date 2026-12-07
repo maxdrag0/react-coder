@@ -7,6 +7,7 @@ import {
   FileDown,
   CheckCircle2,
   Printer,
+  MessageCircle,
 } from "lucide-react";
 import {
   obtenerCompraPorId,
@@ -15,7 +16,7 @@ import {
 import { obtenerProductos } from "@/services/firebase/productosFirebase";
 import { obtenerCostos } from "@/services/firebase/costosFirebase";
 import { ESTADOS_PEDIDO, estadoDePedido } from "@/constants/estadoPedido";
-import { formatearPrecio } from "@/utils/formatearPrecio";
+import { formatearPrecio, formatearTotal } from "@/utils/formatearPrecio";
 import { costoDe, cuentaDe } from "./cuentaPedido";
 import { descargarPresupuesto } from "./exportarPresupuesto";
 import { esPresupuesto } from "./presupuesto";
@@ -38,6 +39,7 @@ import FilaGestion from "./FilaGestion";
 import BuscadorProducto from "./BuscadorProducto";
 import PresupuestoImprimible from "./PresupuestoImprimible";
 import { volverDesdePedido } from "./navegacionPanel";
+import { lineasDePresupuesto } from "./lineasPresupuesto";
 import "./GestionarPedido.css";
 
 /*
@@ -84,6 +86,7 @@ const GestionarPedido = () => {
   const [nota, setNota] = useState("");
   const [estado, setEstado] = useState("nuevo");
   const [guardando, setGuardando] = useState(false);
+  const [compartiendo, setCompartiendo] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -135,6 +138,16 @@ const GestionarPedido = () => {
 
   const productoPorCodigo = (codigo) =>
     productos.find((p) => p.codigo === codigo);
+
+  /*
+    Una venta a pérdida —o a cero— tiene que gritar. Un descuento grande
+    sobre un margen chico termina ahí sin que nadie lo note: el número solo,
+    en el mismo gris que el resto, se lee igual que cualquier otra cifra.
+
+    Con el pedido vacío no se avisa nada: cero contra cero no es una
+    pérdida, es un pedido que todavía no empezó.
+  */
+  const enPerdida = items.length > 0 && cuenta.diferencia <= 0;
 
   const guardarCampos = async (campos) => {
     setError("");
@@ -194,6 +207,34 @@ const GestionarPedido = () => {
       setError(e?.message ?? "No se pudo confirmar.");
     } finally {
       setGuardando(false);
+    }
+  };
+
+  /*
+    El PDF y la librería que lo arma se cargan recién acá, con un import
+    dinámico: pesa cien kilobytes y el que entra a la tienda es un cliente
+    que nunca va a generar un presupuesto.
+  */
+  const enviarPorWhatsapp = async () => {
+    setError("");
+    setCompartiendo(true);
+    try {
+      const { compartirPresupuesto } = await import("./compartirPresupuesto");
+      const resumen = lineasDePresupuesto(items, descuentoValido(descuento));
+      const como = await compartirPresupuesto({ ...pedido, items }, resumen);
+
+      // En la computadora el archivo se baja y hay que arrastrarlo al
+      // chat: si no se dice, parece que no pasó nada.
+      if (como === "descargado") {
+        setError(
+          "Se bajó el PDF y se abrió el chat: arrastrá el archivo a la conversación.",
+        );
+      }
+    } catch (e) {
+      console.error("No se pudo compartir el presupuesto:", e);
+      setError("No se pudo preparar el presupuesto. Probá de nuevo.");
+    } finally {
+      setCompartiendo(false);
     }
   };
 
@@ -395,11 +436,32 @@ const GestionarPedido = () => {
             </small>
           )}
         </div>
-        <div className="gestion-diferencia">
+        {/*
+          La diferencia se formatea con formatearTotal y no con
+          formatearPrecio: el segundo devuelve null por debajo de cero, así
+          que una venta a pérdida se mostraba como "—". Justo el número que
+          hay que ver era el único que no se veía.
+        */}
+        <div
+          className={`gestion-diferencia ${enPerdida ? "gestion-perdida" : ""}`}
+        >
           <span>Diferencia</span>
-          <strong>{formatearPrecio(cuenta.diferencia) ?? "—"}</strong>
+          <strong>{formatearTotal(cuenta.diferencia)}</strong>
           {cuenta.porcentaje !== null && <small>{cuenta.porcentaje}%</small>}
         </div>
+
+        {/*
+          Acá se decide ceder o no, así que la advertencia va al lado de la
+          cuenta y no en otra parte de la pantalla.
+        */}
+        {enPerdida && (
+          <p className="gestion-aviso-perdida" role="alert">
+            {cuenta.diferencia < 0
+              ? `Con este descuento perdés ${formatearTotal(Math.abs(cuenta.diferencia))}: le estás cobrando menos de lo que te costó.`
+              : "Con este descuento no ganás nada: le estás cobrando exactamente lo que te costó."}
+          </p>
+        )}
+
         {!cuenta.completo && (
           <p className="gestion-incompleto">
             Falta el costo de algún renglón: el producto ya no está en el
@@ -454,6 +516,22 @@ const GestionarPedido = () => {
         >
           <Printer size={18} />
           Presupuesto PDF
+        </button>
+
+        {/*
+          WhatsApp con el PDF. En el celular el menú de compartir lo adjunta
+          solo; en la computadora se baja el archivo y se abre el chat con
+          el texto, porque un link de WhatsApp no puede llevar adjuntos.
+        */}
+        <button
+          type="button"
+          className="boton boton-secundario"
+          onClick={enviarPorWhatsapp}
+          disabled={items.length === 0 || compartiendo}
+          title="Manda el presupuesto por WhatsApp, con el PDF adjunto"
+        >
+          <MessageCircle size={18} />
+          {compartiendo ? "Preparando..." : "WhatsApp"}
         </button>
 
         {/*

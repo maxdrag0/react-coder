@@ -245,3 +245,25 @@
   color: var(--text-suave);
   text-decoration: line-through;
 }
+
+/*
+  Una venta a perdida tiene que gritar. El numero solo, en el mismo gris
+  que el resto, se lee igual que cualquier otra cifra: aca se decide ceder
+  o no, y darse cuenta despues no sirve de nada.
+*/
+.gestion-perdida strong,
+.gestion-perdida small {
+  color: var(--danger);
+}
+
+.gestion-aviso-perdida {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--e-3);
+  color: var(--danger);
+  background: var(--danger-fondo);
+  border: 1px solid var(--danger);
+  border-radius: var(--r-control);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}

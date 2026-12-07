@@ -1,10 +1,4 @@
-import { nombreDeItem } from "@/constants/renglon";
-import { UNIDADES } from "@/constants/unidades";
-import {
-  descuentoValido,
-  hayDescuento,
-  aplicarDescuento,
-} from "@/constants/descuento";
+import { lineasDePresupuesto } from "./lineasPresupuesto";
 
 /*
   El presupuesto para mandarle al cliente.
@@ -46,22 +40,6 @@ const fechaDe = (iso) => {
   return Number.isNaN(fecha.getTime()) ? "" : fecha.toLocaleDateString("es-AR");
 };
 
-/*
-  El nombre con lo que distingue al renglón: el modelo y la forma de venta.
-  Se usa la etiqueta y no la clave —"Display" y no "display"—, que es el
-  nombre del campo y no cómo se vende.
-*/
-const nombreCompleto = (item) => {
-  const unidad =
-    UNIDADES.find((u) => u.clave === item?.unidad)?.etiqueta ?? null;
-  const extras = [item?.modeloEtiqueta, unidad].filter(Boolean);
-  const detalle = extras.length > 0 ? ` (${extras.join(", ")})` : "";
-  return `${nombreDeItem(item)}${detalle}`;
-};
-
-const precioDelRenglon = (item) =>
-  typeof item?.precioUnidad === "number" ? item.precioUnidad : null;
-
 /**
  * @param {object} pedido para el encabezado: de quién es y de cuándo
  * @param {Array} items los renglones COMO ESTÁN EN PANTALLA, para que el
@@ -69,29 +47,22 @@ const precioDelRenglon = (item) =>
  * @returns {string} el CSV
  */
 export const aCsvPresupuesto = (pedido, items = []) => {
-  const renglones = Array.isArray(items) ? items : [];
+  /*
+    Los renglones y los totales los arma `lineasDePresupuesto`, que es el
+    mismo módulo que usan la hoja imprimible y el PDF. Con la cuenta
+    repetida en cada formato, alcanzaba con tocar uno para que el cliente
+    recibiera dos totales distintos del mismo pedido.
+  */
+  const resumen = lineasDePresupuesto(items, pedido?.descuento);
 
-  let total = 0;
-  let faltaCotizar = false;
-
-  const filas = renglones.map((item) => {
-    const precio = precioDelRenglon(item);
-    const cantidad = Number(item?.cantidad) || 0;
-
-    /*
-      El total del renglón se recalcula y no se copia del guardado: la
-      pantalla edita cantidad y precio, y un presupuesto que no coincide
-      consigo mismo es peor que no mandarlo.
-    */
-    if (precio === null) {
-      faltaCotizar = true;
-      return fila([nombreCompleto(item), "", cantidad, ""]);
-    }
-
-    const subtotal = precio * cantidad;
-    total += subtotal;
-    return fila([nombreCompleto(item), precio, cantidad, subtotal]);
-  });
+  const filas = resumen.lineas.map((l) =>
+    fila([
+      l.nombre,
+      l.precio === null ? "" : l.precio,
+      l.cantidad,
+      l.subtotal === null ? "" : l.subtotal,
+    ]),
+  );
 
   const encabezado = [
     fila([pedido?.presupuesto === false ? "Pedido" : "Presupuesto", pedido?.id]),
@@ -110,20 +81,18 @@ export const aCsvPresupuesto = (pedido, items = []) => {
     Si no hay, no se menciona: un "Descuento: 0%" al pie de un presupuesto
     es una pregunta que nadie hizo.
   */
-  const descuento = descuentoValido(pedido?.descuento);
   const cierre = [];
 
-  if (hayDescuento(descuento)) {
-    const conDescuento = aplicarDescuento(total, descuento) ?? total;
+  if (resumen.hayDescuento) {
     cierre.push(
-      fila(["Subtotal", "", "", total]),
+      fila(["Subtotal", "", "", resumen.bruto]),
       // El monto cedido y no solo el porcentaje: es el número que la
       // persona quiere ver.
-      fila([`Descuento ${descuento}%`, "", "", -(total - conDescuento)]),
-      fila(["TOTAL", "", "", conDescuento]),
+      fila([`Descuento ${resumen.descuento}%`, "", "", -resumen.cedido]),
+      fila(["TOTAL", "", "", resumen.total]),
     );
   } else {
-    cierre.push(fila(["TOTAL", "", "", total]));
+    cierre.push(fila(["TOTAL", "", "", resumen.total]));
   }
 
   /*
@@ -131,7 +100,7 @@ export const aCsvPresupuesto = (pedido, items = []) => {
     un precio, el archivo lo dice: quien lo lea tiene que saber que no está
     completo.
   */
-  if (faltaCotizar) {
+  if (resumen.faltaCotizar) {
     cierre.push(
       fila(["", "", "", ""]),
       fila(["Falta cotizar algún producto: el total no está completo."]),

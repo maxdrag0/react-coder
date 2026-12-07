@@ -46,6 +46,8 @@ const montar = () => {
       emailVerified: true,
     },
     isAdmin: false,
+    verificado: true,
+    refrescarVerificacion: async () => true,
     loading: false,
   });
   render(

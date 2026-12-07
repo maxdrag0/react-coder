@@ -18,6 +18,10 @@ vi.mock("@/contexts/auth/useAuth", () => ({
       displayName: "Ana",
       emailVerified: true,
     },
+    // El carrito lee `verificado` del contexto y no de `user`: el campo
+    // del objeto queda viejo cuando se verifica en otra pestaña.
+    verificado: true,
+    refrescarVerificacion: async () => true,
     loading: false,
   }),
 }));

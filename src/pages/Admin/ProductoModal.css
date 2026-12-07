@@ -317,8 +317,47 @@
 
 /* --- Fotos --- */
 
+/*
+  La zona de fotos acepta archivos arrastrados. El borde punteado dice que
+  ahí se puede soltar algo: sin esa marca nadie lo intenta.
+*/
 .fotos-editor {
   gap: var(--e-3);
+  padding: var(--e-3);
+  border: 1px dashed var(--linea);
+  border-radius: var(--r-control);
+  transition:
+    border-color var(--mov-rapido),
+    background-color var(--mov-rapido);
+}
+
+/* Mientras se arrastra encima: sin esto no se sabe si soltar ahí sirve. */
+.fotos-editor.encima {
+  border-color: var(--gold);
+  border-style: solid;
+  background: var(--surface-alto);
+}
+
+.fotos-acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  flex-wrap: wrap;
+}
+
+.fotos-arrastrar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  color: var(--text-suave);
+  font-size: var(--t-sm);
+}
+
+/* En el celular no se arrastra nada: el texto solo ocuparia lugar. */
+@media (max-width: 600px) {
+  .fotos-arrastrar {
+    display: none;
+  }
 }
 
 /* El input de archivo nativo no se puede estilar, asi que se esconde y el

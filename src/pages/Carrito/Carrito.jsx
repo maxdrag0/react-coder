@@ -18,7 +18,7 @@ import VerificacionPendiente from "@/components/auth/VerificacionPendiente/Verif
 function Carrito() {
   const { removeList, cartList, total, actualizarPrecio, deleteItem } =
     useCart();
-  const { user } = useAuth();
+  const { user, verificado, refrescarVerificacion } = useAuth();
   /*
     Modo presupuesto: no hay total que mostrar y el boton no manda un
     pedido, pide un precio. Decir "Enviar pedido" cuando lo que entra es
@@ -47,9 +47,6 @@ function Carrito() {
   const [orderId, setOrderId] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Sin sesion el boton manda al login, asi que esto solo frena a quien ya
-  // entro y todavia no abrio el correo.
-  const sinVerificar = Boolean(user) && !user.emailVerified;
   const [problemas, setProblemas] = useState([]);
   const [errorEnvio, setErrorEnvio] = useState("");
   const navigate = useNavigate();
@@ -99,6 +96,26 @@ function Carrito() {
     setProblemas([]);
 
     try {
+      /*
+        SE PREGUNTA DE NUEVO ANTES DE MANDAR.
+
+        Quien verificó el mail hace un minuto sigue teniendo el token de
+        cuando inició sesión, y ahí figura sin verificar: el servidor lo
+        rechazaba con 403 aunque el mail estuviera verificado de verdad.
+        Cerrar sesión y volver a entrar lo arreglaba, que es exactamente lo
+        que no se le puede pedir a alguien con el carrito lleno.
+
+        `refrescarVerificacion` pide un token nuevo, así que después de
+        esto el servidor ve lo mismo que Firebase.
+      */
+      if (!verificado && !(await refrescarVerificacion())) {
+        setErrorEnvio(
+          "No pudimos confirmar tu email. Abrí el link que te mandamos por correo y probá de nuevo.",
+        );
+        setIsProcessing(false);
+        return;
+      }
+
       const items = cartList.map((i) => ({
         codigo: i.codigo,
         unidad: i.unidad,
@@ -222,7 +239,19 @@ function Carrito() {
             <Button
               callback={handleProcesarCompra}
               className="boton-ancho"
-              disabled={isProcessing || cargandoPerfil || sinVerificar}
+              /*
+                EL BOTON NO SE APAGA POR FALTA DE VERIFICACION.
+
+                Apagado, la comprobacion que vuelve a preguntarle a
+                Firebase no llegaba a correr nunca: quien acababa de
+                verificar en otra pestaña se quedaba con el boton muerto y
+                sin forma de salir de ahi.
+
+                Ahora se puede apretar siempre. Si de verdad falta
+                verificar, el pedido no sale y se explica por que; si ya
+                estaba verificado, entra.
+              */
+              disabled={isProcessing || cargandoPerfil}
             >
               {isProcessing
                 ? "Procesando..."

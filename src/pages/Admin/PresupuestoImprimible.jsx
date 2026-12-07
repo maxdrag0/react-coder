@@ -1,18 +1,18 @@
 import { formatearPrecio } from "@/utils/formatearPrecio";
-import { nombreDeItem } from "@/constants/renglon";
-import { UNIDADES } from "@/constants/unidades";
-import { descuentoValido, hayDescuento, aplicarDescuento } from "@/constants/descuento";
+import { hayDescuento } from "@/constants/descuento";
+import { lineasDePresupuesto } from "./lineasPresupuesto";
 import "./PresupuestoImprimible.css";
 
 /*
   EL PRESUPUESTO PARA MANDAR, como documento.
 
   El Excel sirve para que el cliente revise renglón por renglón; esto es lo
-  que se manda por WhatsApp o por mail: una hoja con la marca, los
-  productos, el total y nada más. El navegador lo convierte en PDF con
-  Ctrl+P → "Guardar como PDF", así que no hace falta ninguna librería
-  —cien kilobytes menos en la tienda— y el resultado se ve igual en todos
-  lados.
+  que se imprime o se guarda como PDF desde el navegador, con Ctrl+P: una
+  hoja con la marca, los productos y el total.
+
+  Para MANDARLO por WhatsApp está `pdfPresupuesto`, que arma el archivo de
+  verdad. Los dos dibujan lo mismo porque los dos toman los renglones de
+  `lineasDePresupuesto`; lo único propio de cada uno es el layout.
 
   NO LLEVA EL COSTO NI EL PORCENTAJE DE MARGEN. Es lo mismo que cuida el
   Excel, por la misma razón: es el único papel que sale del panel hacia
@@ -22,14 +22,6 @@ import "./PresupuestoImprimible.css";
   muestra únicamente al imprimir, y de paso esconde todo lo demás.
 */
 
-const nombreCompleto = (item) => {
-  const unidad =
-    UNIDADES.find((u) => u.clave === item?.unidad)?.etiqueta ?? null;
-  const extras = [item?.modeloEtiqueta, unidad].filter(Boolean);
-  const detalle = extras.length > 0 ? ` (${extras.join(", ")})` : "";
-  return `${nombreDeItem(item)}${detalle}`;
-};
-
 const fechaDe = (iso) => {
   const d = new Date(iso ?? "");
   return Number.isNaN(d.getTime())
@@ -38,22 +30,15 @@ const fechaDe = (iso) => {
 };
 
 const PresupuestoImprimible = ({ pedido, items = [], descuento = 0 }) => {
-  const pct = descuentoValido(descuento);
-
-  let bruto = 0;
-  let faltaCotizar = false;
-
-  const renglones = items.map((item) => {
-    const precio =
-      typeof item?.precioUnidad === "number" ? item.precioUnidad : null;
-    const cantidad = Number(item?.cantidad) || 0;
-    if (precio === null) faltaCotizar = true;
-    else bruto += precio * cantidad;
-
-    return { item, precio, cantidad, subtotal: precio === null ? null : precio * cantidad };
-  });
-
-  const total = aplicarDescuento(bruto, pct) ?? bruto;
+  /*
+    Los renglones y los totales salen del mismo módulo que usan el Excel y
+    el PDF: los tres documentos tienen que decir exactamente lo mismo, y
+    con la cuenta repetida alcanzaba con tocar uno para que el cliente
+    recibiera dos totales distintos del mismo pedido.
+  */
+  const resumen = lineasDePresupuesto(items, descuento);
+  const { lineas, bruto, total, faltaCotizar } = resumen;
+  const pct = resumen.descuento;
 
   return (
     <section className="presupuesto-print" aria-hidden="true">
@@ -95,9 +80,9 @@ const PresupuestoImprimible = ({ pedido, items = [], descuento = 0 }) => {
           </tr>
         </thead>
         <tbody>
-          {renglones.map(({ item, precio, cantidad, subtotal }, i) => (
+          {lineas.map(({ nombre, precio, cantidad, subtotal }, i) => (
             <tr key={i}>
-              <td>{nombreCompleto(item)}</td>
+              <td>{nombre}</td>
               <td>{formatearPrecio(precio) ?? "a cotizar"}</td>
               <td>{cantidad}</td>
               <td>{formatearPrecio(subtotal) ?? "—"}</td>

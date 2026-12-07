@@ -54,6 +54,8 @@ function montar(perfil = COMPLETO) {
       emailVerified: true,
     },
     isAdmin: false,
+    verificado: true,
+    refrescarVerificacion: async () => true,
     loading: false,
   });
   usePerfilMock.mockReturnValue({

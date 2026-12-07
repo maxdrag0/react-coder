@@ -9,6 +9,7 @@ import ProductDetail from "@/pages/ProductDetails/ProductDetails";
 import NotFound from "./pages/NotFound/NotFound";
 import Login from "./pages/Auth/Login";
 import Register from "./pages/Auth/Register";
+import AccionMail from "./pages/Auth/AccionMail";
 import Profile from "./pages/Profile/Profile";
 import AdminDashboard from "./pages/Admin/AdminDashboard";
 import GestionarPedido from "./pages/Admin/GestionarPedido";
@@ -34,6 +35,15 @@ function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          {/*
+            A donde llegan los links de los mails de Firebase: verificar la
+            dirección y recuperar la contraseña.
+
+            SIN PROTEGER, a propósito: quien hace clic en el mail puede no
+            tener sesión en ese navegador, y es justo el caso de alguien
+            que está recuperando la contraseña.
+          */}
+          <Route path="/auth/accion" element={<AccionMail />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<Profile />} />

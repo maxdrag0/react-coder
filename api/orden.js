@@ -6,6 +6,7 @@ import { errorDeTelefono, soloDigitos } from "../src/utils/telefono.js";
 import { faltaEnvio, limpiarTexto } from "../src/utils/envio.js";
 import { sinPreciosValido } from "../src/constants/modoPrecios.js";
 import { idDeCodigo } from "../src/constants/codigoProducto.js";
+import { avisarPedido } from "./_lib/avisarPedido.js";
 
 /*
   Crea una orden.
@@ -264,6 +265,19 @@ export default async function handler(req, res) {
     await db.collection("compras").doc(idempotencia).set(orden);
 
     await contar(codigos);
+
+    /*
+      El aviso por mail, DESPUES de escribir y sin poder voltear nada: un
+      pedido que entro bien no puede terminar en error porque no se pudo
+      avisar. El cliente ya vio que salio; un 500 acá lo haria mandarlo de
+      nuevo.
+
+      `avisarPedido` ya traga sus propios errores, y el `catch` de más es
+      por si alguna vez deja de hacerlo.
+    */
+    await avisarPedido({ id: idempotencia, ...orden }).catch((error) =>
+      console.error("Fallo el aviso del pedido:", error),
+    );
 
     return res.status(201).json({ id: idempotencia, total });
   } catch (error) {

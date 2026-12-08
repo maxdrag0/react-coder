@@ -4,7 +4,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import CartMenu from "./CartMenu/CartMenu";
 import Logo from "./Logo/Logo";
 import { useAuth } from "../../contexts/auth/useAuth";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { User, Shield, Search } from "lucide-react";
 
 const LINKS = [
@@ -19,13 +19,38 @@ const LINKS = [
  * hamburguesa. En escritorio lleva los links y la cuenta.
  */
 function NavBar() {
-  const [busqueda, setBusqueda] = useState("");
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+
+  /*
+    LA BÚSQUEDA VIVE EN LA URL y este campo la refleja.
+
+    Antes la sincronización iba de ida nomás: lo que se escribía acá
+    llegaba a la URL, pero no al revés. Entrar con un link que trae una
+    búsqueda dejaba el campo vacío con la lista filtrada —parecía que
+    faltaban productos—, y limpiar los filtros desde la página borraba el
+    término de la URL mientras el campo seguía mostrándolo.
+  */
+  const [params] = useSearchParams();
+  const enLaUrl = params.get("search") ?? "";
+
+  const [busqueda, setBusqueda] = useState(enLaUrl);
 
   // Filtra mientras se escribe, sin disparar una navegación por tecla.
   const busquedaRetrasada = useDebounce(busqueda, 250);
   const ultimaBusqueda = useRef(busquedaRetrasada);
+
+  /*
+    El corte del ida y vuelta: `ultimaBusqueda` guarda el último término
+    que pasó por acá, venga de donde venga. Si la URL ya dice eso, el
+    cambio lo escribió este mismo campo y no hay nada que hacer; si dice
+    otra cosa, lo cambió alguien más y el campo se pone al día.
+  */
+  useEffect(() => {
+    if (enLaUrl === ultimaBusqueda.current) return;
+    ultimaBusqueda.current = enLaUrl;
+    setBusqueda(enLaUrl);
+  }, [enLaUrl]);
 
   useEffect(() => {
     // `navigate` cambia de identidad en cada cambio de ruta, así que este

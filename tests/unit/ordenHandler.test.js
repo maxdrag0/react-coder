@@ -33,6 +33,17 @@ vi.mock("../../api/_lib/firebaseAdmin.js", () => ({
   },
 }));
 
+const avisarPedido = vi.fn();
+
+/*
+  El aviso por mail se mockea: lo que importa aca es QUE se llame y que
+  un fallo suyo no voltee el pedido. El contenido lo cuidan sus propias
+  pruebas.
+*/
+vi.mock("../../api/_lib/avisarPedido.js", () => ({
+  avisarPedido: (...a) => avisarPedido(...a),
+}));
+
 const { default: handler } = await import("../../api/orden.js");
 
 const respuesta = () => {
@@ -100,6 +111,7 @@ beforeEach(() => {
   // Sin documento de configuracion la tienda tiene precios: es el estado
   // antes de que nadie toque el interruptor del panel.
   getConfig.mockReset().mockResolvedValue({ exists: false });
+  avisarPedido.mockReset().mockResolvedValue(undefined);
 });
 
 describe("api/orden: el mail verificado", () => {
@@ -204,6 +216,46 @@ describe("api/orden: con que precio cotiza", () => {
     );
     expect(res.codigo).toBe(409);
     expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe("api/orden: el aviso por mail", () => {
+  /*
+    Hasta ahora un pedido entraba en silencio: habia que estar mirando el
+    panel para enterarse.
+  */
+  it("avisa cuando el pedido entro", async () => {
+    const res = respuesta();
+    await handler(pedido(), res);
+
+    expect(avisarPedido).toHaveBeenCalled();
+    const avisado = avisarPedido.mock.calls[0][0];
+    expect(avisado.id).toBe("uuid-1");
+    expect(avisado.buyer.email).toBe("ana@mail.com");
+    expect(avisado.total).toBe(8000);
+  });
+
+  it("NO avisa si el pedido no entro", async () => {
+    // Un aviso de algo que no paso es peor que ninguno.
+    const res = respuesta();
+    await handler(pedido({ items: [] }), res);
+
+    expect(res.codigo).toBe(400);
+    expect(avisarPedido).not.toHaveBeenCalled();
+  });
+
+  it("un fallo del aviso NO voltea el pedido", async () => {
+    /*
+      LO QUE IMPORTA DE TODO ESTO. El pedido ya esta escrito y el cliente
+      ya vio que salio: un 500 por no poder avisar le haria creer que no
+      se mando, y lo volveria a mandar.
+    */
+    avisarPedido.mockRejectedValue(new Error("Resend caido"));
+    const res = respuesta();
+    await handler(pedido(), res);
+
+    expect(res.codigo).toBe(201);
+    expect(res.cuerpo.id).toBe("uuid-1");
   });
 });
 

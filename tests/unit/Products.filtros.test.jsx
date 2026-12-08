@@ -36,9 +36,14 @@ vi.mock("@/components/ItemListContainer/ItemListContainer", () => ({
 
 const { default: Products } = await import("@/pages/Products/Products");
 
-function montar() {
+/*
+  La busqueda llega por la URL: el campo esta en la barra de arriba, que
+  es el unico lugar donde se escribe. Montar con ?search= es exactamente
+  lo que pasa cuando alguien escribe ahi.
+*/
+function montar(ruta = "/products") {
   render(
-    <MemoryRouter initialEntries={["/products"]}>
+    <MemoryRouter initialEntries={[ruta]}>
       <Routes>
         <Route path="/products" element={<Products />} />
       </Routes>
@@ -75,28 +80,14 @@ describe("Products: conteo por marca en los filtros", () => {
   });
 
   it("ajusta el conteo a la búsqueda", async () => {
-    const usuario = userEvent.setup();
-    montar();
-    await usuario.type(
-      screen.getByRole("searchbox", {
-        name: "Buscar productos en el catálogo",
-      }),
-      "Cohete",
-    );
+    montar("/products?search=Cohete");
 
     expect(cuentaDe("Punto Austral")).toBe("2");
     expect(cuentaDe("Cienfuegos")).toBe("0");
   });
 
   it("apaga la marca que no tiene resultados en vez de esconderla", async () => {
-    const usuario = userEvent.setup();
-    montar();
-    await usuario.type(
-      screen.getByRole("searchbox", {
-        name: "Buscar productos en el catálogo",
-      }),
-      "Cohete",
-    );
+    montar("/products?search=Cohete");
 
     expect(casillaDe("Cienfuegos").closest("label")).toHaveClass(
       "filtro-check-vacia",

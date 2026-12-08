@@ -1,12 +1,12 @@
 import { PuffLoader } from "react-spinners";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   useParams,
   useSearchParams,
   useNavigate,
   Link,
 } from "react-router-dom";
-import { Search } from "lucide-react";
+import { X } from "lucide-react";
 import ItemListContainer from "../../components/ItemListContainer/ItemListContainer";
 import FiltrosProductos from "../../components/FiltrosProductos/FiltrosProductos";
 import { useProducts } from "../../hooks/useProducts";
@@ -43,8 +43,13 @@ function Products() {
   const { category } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const urlSearch = searchParams.get("search") || "";
-  const [localSearch, setLocalSearch] = useState(urlSearch);
+  /*
+    El termino de busqueda sale de la URL y nada mas. Antes habia una
+    copia en estado local, sincronizada con un efecto, porque esta
+    pantalla tenia su propio campo; sin ese campo, la copia solo podia
+    quedar desincronizada.
+  */
+  const busqueda = searchParams.get("search") || "";
 
   /*
     El catálogo entero de una, SIN pedirle la categoría a Firestore.
@@ -90,10 +95,6 @@ function Products() {
   const [marcasElegidas, setMarcasElegidas] = useState([]);
   const [topePrecio, setTopePrecio] = useState(null);
 
-  useEffect(() => {
-    setLocalSearch(urlSearch);
-  }, [urlSearch]);
-
   const marcas = useMemo(() => {
     const vistas = new Set(enCategoria.map(marcaDe));
     return [...vistas].sort((a, b) =>
@@ -112,12 +113,12 @@ function Products() {
     () =>
       enCategoria.filter(
         (item) =>
-          coincideTexto(item, localSearch) &&
+          coincideTexto(item, busqueda) &&
           coincidePrecio(item, tope) &&
           (marcasElegidas.length === 0 ||
             marcasElegidas.includes(marcaDe(item))),
       ),
-    [enCategoria, localSearch, marcasElegidas, tope],
+    [enCategoria, busqueda, marcasElegidas, tope],
   );
 
   // El conteo por marca aplica los demás filtros pero NO el de marca: así
@@ -126,19 +127,13 @@ function Products() {
   const conteoMarcas = useMemo(() => {
     const cuenta = {};
     for (const item of enCategoria) {
-      if (!coincideTexto(item, localSearch)) continue;
+      if (!coincideTexto(item, busqueda)) continue;
       if (!coincidePrecio(item, tope)) continue;
       const marca = marcaDe(item);
       cuenta[marca] = (cuenta[marca] ?? 0) + 1;
     }
     return cuenta;
-  }, [enCategoria, localSearch, tope]);
-
-  const cambiarBusqueda = (e) => {
-    const valor = e.target.value;
-    setLocalSearch(valor);
-    setSearchParams(valor ? { search: valor } : {}, { replace: true });
-  };
+  }, [enCategoria, busqueda, tope]);
 
   const alternarMarca = (marca) =>
     setMarcasElegidas((actual) =>
@@ -147,10 +142,14 @@ function Products() {
         : [...actual, marca],
     );
 
+  /*
+    Limpiar saca TODO, incluida la búsqueda: navegar a /products deja la
+    URL sin el parámetro, y la barra de arriba se entera sola porque lee
+    de ahí.
+  */
   const limpiar = () => {
     setMarcasElegidas([]);
     setTopePrecio(null);
-    setLocalSearch("");
     navigate("/products", { replace: true });
   };
 
@@ -159,21 +158,29 @@ function Products() {
       <header className="productos-cabecera">
         <h1>{category || "Todos los productos"}</h1>
 
-        <div className="productos-buscador">
-          <Search
-            size={18}
-            className="productos-buscador-icono"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            className="campo-control"
-            placeholder="Buscar por nombre, categoría o marca"
-            aria-label="Buscar productos en el catálogo"
-            value={localSearch}
-            onChange={cambiarBusqueda}
-          />
-        </div>
+        {/*
+          NO HAY UN SEGUNDO CAMPO DE BÚSQUEDA. Había uno acá además del de
+          la barra de arriba, y los dos buscaban lo mismo: escribir arriba
+          llenaba el de abajo, que se lee como si la página se escribiera
+          sola.
+
+          Lo que queda es MOSTRAR qué se está buscando, como un filtro
+          más, con su forma de sacarlo. La barra de arriba es sticky, así
+          que escribir sigue estando a mano desde cualquier punto.
+        */}
+        {busqueda && (
+          <p className="productos-buscando">
+            Buscando <strong>«{busqueda}»</strong>
+            <button
+              type="button"
+              className="productos-quitar-busqueda"
+              onClick={() => setSearchParams({}, { replace: true })}
+              aria-label="Quitar la búsqueda"
+            >
+              <X size={14} />
+            </button>
+          </p>
+        )}
       </header>
 
       <div className="productos-cuerpo">

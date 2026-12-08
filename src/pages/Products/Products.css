@@ -8,22 +8,46 @@
   padding-block: var(--e-4) var(--e-5);
 }
 
-.productos-buscador {
-  position: relative;
-  display: flex;
+/*
+  Qué se está buscando, como una pastilla con su forma de sacarla. Acá
+  había un segundo campo de búsqueda, además del de la barra de arriba:
+  los dos buscaban lo mismo y escribir arriba llenaba el de abajo.
+*/
+.productos-buscando {
+  display: inline-flex;
   align-items: center;
-}
-
-.productos-buscador-icono {
-  position: absolute;
-  left: var(--e-3);
-  color: var(--text-tenue);
-  pointer-events: none;
-}
-
-.productos-buscador .campo-control {
-  padding-left: calc(var(--e-3) * 2 + 18px);
+  gap: var(--e-2);
+  margin: 0;
+  padding: var(--e-2) var(--e-2) var(--e-2) var(--e-3);
+  font-size: var(--t-sm);
+  color: var(--text-suave);
+  background: var(--surface-alto);
+  border: 1px solid var(--gold-linea);
   border-radius: var(--r-pill);
+}
+
+.productos-buscando strong {
+  color: var(--text);
+}
+
+.productos-quitar-busqueda {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 28px: se toca con el dedo sin apuntar, y no agranda la pastilla. */
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-suave);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.productos-quitar-busqueda:hover {
+  color: var(--text);
+  background: var(--surface);
 }
 
 .productos-cuerpo {

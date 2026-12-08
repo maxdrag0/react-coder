@@ -23,8 +23,16 @@ const FILTROS = [
   ["atencion", "Para revisar"],
 ];
 
-function ListaPreciosPanel({ productos, onAplicado }) {
-  const lista = useListaPrecios(productos, { alTerminar: onAplicado });
+function ListaPreciosPanel({ productos, onAplicado, margen }) {
+  /*
+    EL MARGEN VIAJA HASTA ACA. No se lo pasaba: el hook caia en su valor
+    por defecto —cero— y cada subida de lista publicaba el costo del
+    negocio como precio de venta, en todo el catalogo y sin aviso.
+  */
+  const lista = useListaPrecios(productos, {
+    alTerminar: onAplicado,
+    margen,
+  });
   const [filtro, setFiltro] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
   const [activos, setActivos] = useState(false);

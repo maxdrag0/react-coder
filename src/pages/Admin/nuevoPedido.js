@@ -10,14 +10,9 @@
   pedido. Lo que arma este módulo es nada más el documento inicial.
 */
 
-const texto = (valor) => String(valor ?? "").trim();
+import { idDePedido } from "@/constants/idPedido";
 
-const dia = (fecha) =>
-  [
-    fecha.getFullYear(),
-    String(fecha.getMonth() + 1).padStart(2, "0"),
-    String(fecha.getDate()).padStart(2, "0"),
-  ].join("");
+const texto = (valor) => String(valor ?? "").trim();
 
 /**
  * El id del documento: `MAN-20261202-a1b2c3`.
@@ -31,10 +26,8 @@ const dia = (fecha) =>
  * Solo letras, números y guiones: una barra partiría la ruta del documento
  * en dos segmentos y la escritura tiraría.
  */
-export const idDePedidoManual = (fecha = new Date(), azar = null) => {
-  const cola = azar ?? Math.random().toString(36).slice(2, 8);
-  return `MAN-${dia(fecha)}-${String(cola).replace(/[^A-Za-z0-9]/g, "")}`;
-};
+export const idDePedidoManual = (fecha = new Date(), azar = null) =>
+  idDePedido("MAN", fecha, azar);
 
 /**
  * El documento inicial de un pedido a mano.

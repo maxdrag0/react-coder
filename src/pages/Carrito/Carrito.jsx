@@ -13,6 +13,7 @@ import { usePrecios } from "@/contexts/precios/usePrecios";
 import { useDatosEnvio } from "./useDatosEnvio";
 import DatosEnvio from "./DatosEnvio";
 import { formatearTotal } from "@/utils/formatearPrecio";
+import { idDePedido } from "@/constants/idPedido";
 import VerificacionPendiente from "@/components/auth/VerificacionPendiente/VerificacionPendiente";
 
 function Carrito() {
@@ -126,7 +127,9 @@ function Carrito() {
         precioVisto: i.precioElegido,
       }));
 
-      idempotencia.current ??= crypto.randomUUID();
+      // Corto y legible: se dicta por telefono y entra en el asunto de un
+      // mail. Un UUID de 36 caracteres no hace ninguna de las dos.
+      idempotencia.current ??= idDePedido("P");
 
       const { id } = await enviarOrden({
         items,

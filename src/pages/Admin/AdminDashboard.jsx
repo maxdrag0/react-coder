@@ -817,6 +817,7 @@ const AdminDashboard = () => {
       {pestana === "lista" && (
         <ListaPreciosPanel
           productos={productos}
+          margen={margen}
           onAplicado={async () => {
             /*
               El catalogo cacheado de cada visitante dura media hora: sin

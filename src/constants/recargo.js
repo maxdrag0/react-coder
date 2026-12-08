@@ -24,6 +24,26 @@
 /** Mostrar el precio de lista tal cual. Es el valor seguro ante cualquier duda. */
 export const SIN_RECARGO = 0;
 
+/**
+ * Si este margen sirve para PUBLICAR un precio.
+ *
+ * CERO NO SIRVE. Publicar con cero es publicar el costo del negocio como
+ * precio de venta, y eso ya pasó dos veces por dos caminos distintos: un
+ * panel viejo guardando contra la base migrada, y la subida de lista sin
+ * recibir el margen. Las dos veces el catálogo entero quedó con los
+ * costos a la vista, sin un error ni un cartel, y se descubrió leyendo la
+ * base.
+ *
+ * Cero llega de dos lados —quien llama se olvidó de pasarlo, o la lectura
+ * de `config/margen` falló— y los dos terminan igual de mal, así que no
+ * se distingue: con cero no se publica.
+ *
+ * Es distinto de `recargoValido`, que normaliza para MOSTRAR: ahí cero es
+ * una respuesta aceptable. Acá es un freno.
+ */
+export const margenValidoParaPublicar = (margen) =>
+  typeof margen === "number" && Number.isFinite(margen) && margen > 0;
+
 /*
   Un cero de más al tipear no tiene que multiplicar el catálogo por cien.
   1000% es absurdo y a la vez bien lejos de cualquier margen real.

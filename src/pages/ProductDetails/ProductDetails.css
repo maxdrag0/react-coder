@@ -15,3 +15,9 @@
   color: var(--text-suave);
   margin: 0;
 }
+
+/* El link de vuelta: arriba de todo, con aire propio para que no quede
+   pegado a la foto ni al título. */
+.detalle-pagina .volver {
+  margin-block: var(--e-4) var(--e-3);
+}

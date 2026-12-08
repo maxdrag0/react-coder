@@ -1,0 +1,51 @@
+/*
+  Contador y botón en una fila, al pie de la card.
+
+  El contador va más chico que el del detalle: la card más angosta de la
+  grilla mide 16rem, y el contador de 44px por botón se comía el ancho del
+  botón de agregar hasta dejarlo en dos letras. 36px sigue siendo un blanco
+  cómodo para el pulgar, y el ajuste fino de cantidad es trabajo del detalle.
+*/
+.agregar-rapido {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  /* El horizontal iguala al de .item-cuerpo; arriba no lleva nada porque el
+     cuerpo ya deja su propio aire abajo. */
+  padding: 0 var(--e-4) var(--e-4);
+}
+
+.agregar-rapido .counter-group {
+  flex: none;
+}
+
+.agregar-rapido .boton-counter {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.agregar-rapido .counter-display {
+  min-width: 1.75rem;
+  font-size: var(--t-sm);
+}
+
+.agregar-rapido-boton {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: var(--e-1) var(--e-2);
+  font-size: var(--t-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Confirmado: se ve sin leer, y vuelve solo a los dos segundos. */
+.agregar-rapido-listo {
+  background: var(--exito);
+  color: var(--sobre-accion);
+}
+
+.agregar-rapido-unidad {
+  text-transform: none;
+}

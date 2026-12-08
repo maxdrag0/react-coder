@@ -13,6 +13,7 @@ import { sePuedeComprar } from "@/constants/estadoProducto";
 import { usePrecios } from "@/contexts/precios/usePrecios";
 import ConsultarPrecio from "@/components/common/Precio/ConsultarPrecio";
 import { modelosDe } from "@/constants/modelos";
+import YaEnCarrito from "./YaEnCarrito";
 import { Link } from "react-router-dom";
 import "./ItemDetails.css";
 
@@ -33,7 +34,7 @@ const mismoTexto = (a, b) => {
 };
 
 function ItemDetails({ item }) {
-  const { addToCart } = useCart();
+  const { addToCart, cartList } = useCart();
   const { sinPrecios } = usePrecios();
 
   // El modelo se elige primero: de el dependen las presentaciones y los
@@ -219,6 +220,12 @@ function ItemDetails({ item }) {
             {sinPrecios === true && <ConsultarPrecio />}
           </div>
         )}
+
+        {/* Lo que ya hay de este producto, DEBAJO del botón y no arriba: es
+            un dato para después de decidir, y entre el precio y el botón
+            empujaría la compra fuera de la vista. Se dibuja aunque no haya
+            stock: el renglón ya está en el carrito igual. */}
+        <YaEnCarrito cartList={cartList} codigo={item.codigo} />
 
         {/* La ficha va DESPUÉS de comprar. Entre el título y el selector
             empujaba el precio y el botón abajo del fold: el comprador tenía

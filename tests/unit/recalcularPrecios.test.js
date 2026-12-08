@@ -64,8 +64,16 @@ describe("recalculoDe", () => {
     expect(bengala.modelos[0].presentaciones.display.precio).toBe(22900);
   });
 
-  it("con margen cero publica el costo tal cual", () => {
-    expect(recalculoDe(COSTOS, PUBLICADOS, 0)[0].ahora).toBe(4950);
+  it("con margen cero NO ofrece nada para escribir", () => {
+    /*
+      Antes devolvía el catálogo entero recalculado al costo. Republicar
+      eso pondría el precio del proveedor a la vista de todos, y el botón
+      del panel lo habría ofrecido como si fuera lo correcto.
+
+      Vacío apaga el botón, que es lo que tiene que pasar cuando no hay
+      margen con el que publicar.
+    */
+    expect(recalculoDe(COSTOS, PUBLICADOS, 0)).toEqual([]);
   });
 
   it("nunca calcula sobre el precio publicado", () => {

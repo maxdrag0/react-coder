@@ -1,0 +1,13 @@
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-1);
+  color: var(--text-suave);
+  font-size: var(--t-sm);
+  transition: color var(--mov-rapido);
+}
+
+.volver:hover,
+.volver:focus-visible {
+  color: var(--accion);
+}

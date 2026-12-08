@@ -34,6 +34,7 @@ import {
   borrarCosto,
 } from "../../services/firebase/costosFirebase";
 import { conCostos, paraGuardar } from "./conCosto";
+import { margenValidoParaPublicar } from "../../constants/recargo";
 import { estaAbierto, CANCELADO } from "../../constants/estadoPedido";
 import {
   aFormulario,
@@ -463,10 +464,17 @@ const AdminDashboard = () => {
       cerrarModal();
     } catch (error) {
       console.error("Error guardando el producto:", error);
+      /*
+        El mensaje de `paraGuardar` sale tal cual: dice exactamente qué
+        pasó —no se pudo leer el margen— y qué hacer. Un "revisá la
+        conexión" ahí mandaría a buscar el problema al lugar equivocado.
+      */
       setErrorModal(
         error.code === "codigo-ocupado"
           ? "Ya existe un producto con ese código. Elegí otro."
-          : "No se pudo guardar. Revisá la conexión y probá de nuevo.",
+          : error.code === "sin-margen"
+            ? error.message
+            : "No se pudo guardar. Revisá la conexión y probá de nuevo.",
       );
     } finally {
       setGuardando(false);
@@ -663,6 +671,28 @@ const AdminDashboard = () => {
           ))}
         </div>
       </div>
+
+      {/*
+        EL MARGEN EN CERO ROMPE TODO LO QUE PUBLIQUE UN PRECIO, así que se
+        avisa arriba de todo y no adentro de la pantalla donde se note.
+
+        Pasa por dos caminos: la lectura de `config/margen` falló, o
+        nunca se guardó uno. Con cero, guardar un producto o subir una
+        lista publicaría el costo del negocio; las dos cosas ahora se
+        niegan a escribir, pero el panel queda a medias y hay que saber
+        por qué.
+      */}
+      {!cargando && !margenValidoParaPublicar(margen) && (
+        <p className="admin-sin-margen" role="alert">
+          <strong>El margen está en cero.</strong> Mientras siga así no se
+          pueden guardar productos ni subir la lista: los precios saldrían al
+          costo. Ponelo en la pestaña{" "}
+          <button type="button" onClick={() => setPestana("precios")}>
+            Precios
+          </button>
+          .
+        </p>
+      )}
 
       {pestana === "productos" && (
         <>

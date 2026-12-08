@@ -116,10 +116,17 @@ describe("paraGuardar", () => {
     });
   });
 
-  it("sin margen, el precio publicado es el costo", () => {
-    expect(
-      paraGuardar(delFormulario, 0).publico.presentaciones.unitario.precio,
-    ).toBe(4950);
+  it("SIN MARGEN NO GUARDA NADA: tira", () => {
+    /*
+      Antes devolvía el costo como precio público, y eso ya rompió el
+      catálogo dos veces sin que nadie se enterara: cero y "no pude leer
+      el margen" llegan acá iguales.
+
+      Tirar es la diferencia entre un producto que no se guarda —y la
+      pantalla lo dice— y uno publicado al costo que nadie mira hasta que
+      alguien compra.
+    */
+    expect(() => paraGuardar(delFormulario, 0)).toThrow(/margen/i);
   });
 
   it("el costo nunca lleva el margen adentro", () => {

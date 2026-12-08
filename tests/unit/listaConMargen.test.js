@@ -31,14 +31,14 @@ describe("paraGuardar: la cuenta que hace la subida de lista", () => {
     expect(costo.presentaciones.unitario.precio).toBe(10000);
   });
 
-  it("CON MARGEN CERO PUBLICA EL COSTO: por eso nadie puede llamarla con cero por accidente", () => {
+  it("CON MARGEN CERO NO PUBLICA: tira", () => {
     /*
-      No es un error de esta función —cero por ciento es, literalmente, el
-      costo— sino de quien la llama sin pasar el margen. Queda escrito
-      acá para que se vea el tamaño del agujero.
+      La guarda vive acá, donde se hace la cuenta, y no en cada pantalla
+      que guarda un precio: siempre hay una pantalla más —el próximo
+      producto nuevo, el próximo import— y la que se olvide publica el
+      costo del negocio sin que nadie se entere.
     */
-    const { publico } = paraGuardar(COSTO, 0);
-    expect(publico.presentaciones.unitario.precio).toBe(10000);
+    expect(() => paraGuardar(COSTO, 0)).toThrow(/margen/i);
   });
 });
 
@@ -62,9 +62,7 @@ vi.mock("@/services/firebase/productosFirebase", () => ({
   renombrarProducto: vi.fn(),
 }));
 
-const { margenValidoParaPublicar } = await import(
-  "@/pages/Admin/ListaPrecios/useListaPrecios"
-);
+const { margenValidoParaPublicar } = await import("@/constants/recargo");
 
 beforeEach(() => {
   guardarCosto.mockReset();

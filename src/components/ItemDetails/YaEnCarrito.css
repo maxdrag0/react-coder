@@ -1,0 +1,46 @@
+/*
+  El aviso de lo que ya hay en el carrito. Va pegado al bloque de compra,
+  porque informa justo la decisión que se está tomando ahí.
+
+  Verde y no dorado: el dorado es el color de la acción en esta tienda, y
+  este cartel no es una acción, es un estado.
+*/
+.ya-carrito {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+  margin-top: var(--e-3);
+  padding: var(--e-3);
+  border-radius: var(--r-control);
+  background: var(--exito-fondo);
+  box-shadow: inset 0 0 0 1px var(--exito);
+  font-size: var(--t-sm);
+}
+
+.ya-carrito-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin: 0;
+  color: var(--text);
+}
+
+.ya-carrito-titulo svg {
+  color: var(--exito);
+  flex: none;
+}
+
+.ya-carrito-detalle {
+  margin: 0;
+  padding-left: calc(16px + var(--e-2));
+  list-style: none;
+  color: var(--text-suave);
+  font-size: var(--t-xs);
+}
+
+.ya-carrito-link {
+  align-self: flex-start;
+  margin-left: calc(16px + var(--e-2));
+  color: var(--accion);
+  font-size: var(--t-xs);
+}

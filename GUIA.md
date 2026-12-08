@@ -59,6 +59,23 @@ buscados:
   `src/components/auth/VerificacionPendiente/VerificacionPendiente.jsx`
 - La pantalla a la que llegan los links de los mails de Firebase:
   `src/pages/Auth/AccionMail.jsx`
+- La card del catálogo, con el botón de agregar sin entrar:
+  `src/components/Item/Item.jsx` y `src/components/Item/AgregarRapido.jsx`
+- El aviso de "ya tenés N en el carrito" del detalle:
+  `src/components/ItemDetails/YaEnCarrito.jsx`
+- El botón de volver del detalle, y a dónde vuelve:
+  `src/components/common/Volver/destinoDeVuelta.js`
+
+### Los filtros del catálogo viven en la URL
+
+`/products/Morteros?marcas=Punto%20Austral&hasta=5000&search=torta`
+
+Marca, tope de precio y búsqueda son parámetros, no estado de la pantalla.
+Eso es lo que hace que entrar a un producto y volver conserve los filtros, y
+que un filtro se pueda pasar por WhatsApp. El menú PRODUCTOS apunta a
+`/products` pelado, así que entrar por ahí los limpia.
+
+Se arma en `src/pages/Products/Products.jsx`.
 
 ---
 

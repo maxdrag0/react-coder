@@ -1014,3 +1014,29 @@
 .admin-gestionar {
   white-space: nowrap;
 }
+
+/*
+  El margen en cero rompe todo lo que publique un precio, asi que el aviso
+  va arriba de todo y en rojo: no es un detalle de una pantalla, es que el
+  panel esta a medias.
+*/
+.admin-sin-margen {
+  margin: var(--e-4) 0 0;
+  padding: var(--e-3) var(--e-4);
+  color: var(--danger);
+  background: var(--danger-fondo);
+  border: 1px solid var(--danger);
+  border-radius: var(--r-control);
+  font-size: var(--t-sm);
+}
+
+.admin-sin-margen button {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

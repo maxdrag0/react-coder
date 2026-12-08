@@ -1,5 +1,5 @@
 import { PuffLoader } from "react-spinners";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import {
   useParams,
   useSearchParams,
@@ -44,12 +44,51 @@ function Products() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   /*
-    El termino de busqueda sale de la URL y nada mas. Antes habia una
-    copia en estado local, sincronizada con un efecto, porque esta
-    pantalla tenia su propio campo; sin ese campo, la copia solo podia
-    quedar desincronizada.
+    TODOS LOS FILTROS SALEN DE LA URL, y ninguno vive en estado local.
+
+    La búsqueda ya era así: antes había una copia en estado local,
+    sincronizada con un efecto, porque esta pantalla tenía su propio campo;
+    sin ese campo, la copia solo podía quedar desincronizada.
+
+    Las marcas y el tope de precio se mudaron acá por otra razón. En estado
+    local se perdían al salir de la página: entrar a un producto y volver
+    devolvía el catálogo entero, y había que tildar todo de nuevo. En la
+    URL, volver es volver a la misma pantalla —el detalle guarda esta URL
+    completa para su botón de atrás—, y de paso un filtro se puede pasar
+    por WhatsApp.
+
+    Y resuelve la otra mitad del pedido sin código extra: el menú PRODUCTOS
+    apunta a /products pelado, así que entrar por ahí no trae filtros.
   */
   const busqueda = searchParams.get("search") || "";
+
+  const marcasElegidas = useMemo(() => {
+    const crudo = searchParams.get("marcas");
+    return crudo ? crudo.split(",").filter(Boolean) : [];
+  }, [searchParams]);
+
+  // Un ?hasta= editado a mano no tiene que dejar la grilla vacía: lo que no
+  // es un número positivo es "sin tope".
+  const topePrecio = useMemo(() => {
+    const crudo = Number(searchParams.get("hasta"));
+    return Number.isFinite(crudo) && crudo > 0 ? crudo : null;
+  }, [searchParams]);
+
+  /*
+    Siempre con replace: cada tilde de marca y cada arrastre del slider
+    serían una entrada de historial, y el botón atrás del navegador tendría
+    que deshacerlas una por una antes de salir de la página.
+  */
+  const cambiarFiltro = (clave, valor) =>
+    setSearchParams(
+      (actual) => {
+        const proximo = new URLSearchParams(actual);
+        if (valor) proximo.set(clave, valor);
+        else proximo.delete(clave);
+        return proximo;
+      },
+      { replace: true },
+    );
 
   /*
     El catálogo entero de una, SIN pedirle la categoría a Firestore.
@@ -92,9 +131,6 @@ function Products() {
     [visibles, category],
   );
 
-  const [marcasElegidas, setMarcasElegidas] = useState([]);
-  const [topePrecio, setTopePrecio] = useState(null);
-
   const marcas = useMemo(() => {
     const vistas = new Set(enCategoria.map(marcaDe));
     return [...vistas].sort((a, b) =>
@@ -135,22 +171,29 @@ function Products() {
     return cuenta;
   }, [enCategoria, busqueda, tope]);
 
-  const alternarMarca = (marca) =>
-    setMarcasElegidas((actual) =>
-      actual.includes(marca)
-        ? actual.filter((m) => m !== marca)
-        : [...actual, marca],
-    );
+  const alternarMarca = (marca) => {
+    const proximas = marcasElegidas.includes(marca)
+      ? marcasElegidas.filter((m) => m !== marca)
+      : [...marcasElegidas, marca];
+    cambiarFiltro("marcas", proximas.join(","));
+  };
 
   /*
-    Limpiar saca TODO, incluida la búsqueda: navegar a /products deja la
-    URL sin el parámetro, y la barra de arriba se entera sola porque lee
-    de ahí.
+    Limpiar saca TODO, incluida la búsqueda y la categoría: navegar a
+    /products deja la URL sin nada, y la barra de arriba se entera sola
+    porque lee de ahí.
   */
-  const limpiar = () => {
-    setMarcasElegidas([]);
-    setTopePrecio(null);
-    navigate("/products", { replace: true });
+  const limpiar = () => navigate("/products", { replace: true });
+
+  /*
+    Cambiar de categoría se lleva la búsqueda y deja las marcas atrás: las
+    marcas de un rubro no son las del otro, y arrastrarlas deja la grilla en
+    cero sin que se entienda por qué. La búsqueda sí viaja, porque el campo
+    está en la barra de arriba y sigue a la vista.
+  */
+  const elegirCategoria = (c) => {
+    const base = c ? `/products/${encodeURIComponent(c)}` : "/products";
+    navigate(busqueda ? `${base}?search=${encodeURIComponent(busqueda)}` : base);
   };
 
   return (
@@ -188,9 +231,7 @@ function Products() {
           <FiltrosProductos
             categorias={categorias}
             categoria={category ?? null}
-            onCategoria={(c) =>
-              navigate(c ? `/products/${encodeURIComponent(c)}` : "/products")
-            }
+            onCategoria={elegirCategoria}
             marcas={marcas}
             marcasElegidas={marcasElegidas}
             onMarca={alternarMarca}
@@ -198,7 +239,11 @@ function Products() {
             precioMin={0}
             precioMax={precioMax}
             rango={[0, tope]}
-            onRango={([, max]) => setTopePrecio(max)}
+            /* En el máximo no es un filtro: sacarlo de la URL deja el link
+               limpio para compartir y para volver. */
+            onRango={([, max]) =>
+              cambiarFiltro("hasta", max >= precioMax ? null : String(max))
+            }
             cantidad={filtrados.length}
             onLimpiar={limpiar}
           />

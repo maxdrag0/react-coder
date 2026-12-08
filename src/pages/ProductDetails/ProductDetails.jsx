@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import { PuffLoader } from "react-spinners";
 import { Link } from "react-router-dom";
 import ItemDetails from "../../components/ItemDetails/ItemDetails";
+import Volver from "@/components/common/Volver/Volver";
 import "./ProductDetails.css";
 import useProductDetails from "../../hooks/useProductDetails.jsx";
 
@@ -19,6 +20,12 @@ function ProductDetail() {
 
   return (
     <div className="detalle-pagina">
+      {/* Arriba de todo y siempre, incluso mientras carga: es la salida, y
+          una salida que aparece recién cuando termina de cargar llega
+          tarde. La card de la grilla le pasa por `state` de dónde se vino,
+          con los filtros adentro de la URL. */}
+      <Volver />
+
       {loading ? (
         <div className="detalle-cargando">
           <PuffLoader color="currentColor" aria-label="Cargando el producto" />

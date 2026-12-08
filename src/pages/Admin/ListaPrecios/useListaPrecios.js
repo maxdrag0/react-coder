@@ -22,6 +22,7 @@ import {
   borrarCosto,
 } from "../../../services/firebase/costosFirebase";
 import { paraGuardar } from "../conCosto";
+import { margenValidoParaPublicar } from "@/constants/recargo";
 
 /*
   Toda la logica de subir la lista del proveedor: leer el PDF, cruzarlo con
@@ -103,23 +104,6 @@ const aItem = (fila, elegido) => ({
 
   @param {number} margen el porcentaje que se le suma para publicar
 */
-
-/**
- * Si este margen se puede usar para publicar.
- *
- * CERO NO SIRVE, y es la proteccion contra el agujero que ya se abrio una
- * vez: `ListaPreciosPanel` no le pasaba el margen a este hook, el hook
- * usaba su valor por defecto —cero—, y `paraGuardar(datos, 0)` devuelve
- * el producto TAL CUAL. Cada subida de lista publicaba el costo del
- * negocio como precio de venta, en todo el catalogo, sin un solo error a
- * la vista. Se descubrio midiendo: 84 de 103 productos al costo.
- *
- * Cero puede llegar de dos lados —un componente que se olvido de pasarlo,
- * o una lectura de `config/margen` que fallo— y los dos terminan igual de
- * mal, asi que se frena antes de escribir.
- */
-export const margenValidoParaPublicar = (margen) =>
-  typeof margen === "number" && Number.isFinite(margen) && margen > 0;
 
 export const useListaPrecios = (
   publicados,

@@ -1,4 +1,4 @@
-import { conRecargo } from "@/constants/recargo";
+import { conRecargo, margenValidoParaPublicar } from "@/constants/recargo";
 
 /*
   Volver a publicar todos los precios con un margen nuevo.
@@ -57,6 +57,14 @@ const huellaDePrecios = (datos) => {
  *   renglón por producto cuyo precio publicado NO es el que corresponde
  */
 export const recalculoDe = (costos, publicados = [], margen = 0) => {
+  /*
+    Con margen cero no hay nada que ofrecer: republicar con cero pondría
+    el costo del negocio en todo el catálogo. Devolver vacío apaga el
+    botón, que es lo que tiene que pasar cuando no hay margen con el que
+    publicar.
+  */
+  if (!margenValidoParaPublicar(margen)) return [];
+
   const cambios = [];
 
   for (const producto of publicados) {

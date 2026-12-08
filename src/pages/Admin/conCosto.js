@@ -1,4 +1,4 @@
-import { conRecargo } from "@/constants/recargo";
+import { conRecargo, margenValidoParaPublicar } from "@/constants/recargo";
 
 /*
   El panel trabaja con COSTOS; la tienda publica PRECIOS DE VENTA.
@@ -49,6 +49,29 @@ export const conCostos = (productos = [], costos) =>
  * @returns {{publico: object, costo: {presentaciones, modelos}}}
  */
 export const paraGuardar = (datos, margen) => {
+  /*
+    SIN MARGEN NO SE PUBLICA NADA.
+
+    Esta funcion es por donde pasan TODOS los caminos que escriben un
+    precio publico: guardar un producto desde el modal, crear uno nuevo,
+    aplicar la lista del proveedor. Por eso la guarda va aca y no en cada
+    uno: siempre hay un camino mas, y el que se olvide publica el costo
+    del negocio sin que nadie se entere.
+
+    Tira en vez de devolver el costo a proposito. La diferencia es entre
+    un producto que no se guarda —y la pantalla lo dice— y un producto
+    publicado al costo que nadie mira hasta que alguien compra.
+  */
+  if (!margenValidoParaPublicar(margen)) {
+    const error = new Error(
+      "No se pudo leer el margen, así que no se guardó nada: con margen cero el precio saldría al costo. Revisá la pestaña Precios.",
+    );
+    // Con codigo propio: quien lo atrapa sabe que este mensaje esta escrito
+    // para una persona, y no es el texto en ingles de un error de red.
+    error.code = "sin-margen";
+    throw error;
+  }
+
   const publico = conRecargo(datos, margen);
 
   return {

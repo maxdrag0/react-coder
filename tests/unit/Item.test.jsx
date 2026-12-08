@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { CartContext } from "@/contexts/cart/CartContext";
 import Item from "@/components/Item/Item";
 
 const COMPLETO = {
@@ -28,10 +29,14 @@ const conModelos = (cuantos) => ({
   })),
 });
 
+// La card agrega al carrito sin entrar al producto, así que necesita el
+// contexto. Lo que hace ese botón se prueba en AgregarRapido.test.jsx.
 const montar = (item) =>
   render(
     <MemoryRouter>
-      <Item item={item} />
+      <CartContext.Provider value={{ addToCart: vi.fn(), cartList: [] }}>
+        <Item item={item} />
+      </CartContext.Provider>
     </MemoryRouter>,
   );
 

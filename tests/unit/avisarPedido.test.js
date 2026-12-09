@@ -199,7 +199,7 @@ describe("avisarPedido: los dos mails", () => {
     expect(destinos).toContain("ana@mail.com");
   });
 
-  it("el del cliente dice que no se cobra nada ahora", async () => {
+  it("el del cliente dice que lo vamos a contactar", async () => {
     // Es lo que evita que se quede esperando una pantalla de pago.
     const avisarPedido = await cargar(COMPLETO);
     await avisarPedido(PEDIDO);
@@ -208,7 +208,7 @@ describe("avisarPedido: los dos mails", () => {
       .map(([, o]) => JSON.parse(o.body))
       .find((c) => c.to[0] === "ana@mail.com");
 
-    expect(alCliente.text).toMatch(/no se cobra nada/i);
+    expect(alCliente.text).toMatch(/te contactamos/i);
   });
 
   it("y su Reply-To apunta a Max, no a un buzón que nadie lee", async () => {

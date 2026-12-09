@@ -205,19 +205,19 @@ describe("cuerpoDeConfirmacion", () => {
     expect(texto).toMatch(/\$76\.600/);
   });
 
-  it("DICE QUE NO SE COBRA NADA AHORA", () => {
+  it("DICE QUÉ PASA AHORA, en las dos versiones", () => {
     /*
-      Es lo que más importa de este mail: la tienda no cobra online. Sin
-      esta línea la persona se queda esperando una pantalla de pago que
-      no existe, o cree que algo falló.
+      Es lo que más importa de este mail. La tienda no cobra online: sin
+      decir que el siguiente paso es un contacto, la persona se queda
+      esperando una pantalla de pago que no existe, o cree que algo falló.
+
+      Antes esto exigía además la frase "no se cobra nada ahora". Max la
+      sacó: prefiere no nombrar el pago en esos términos. Lo que no puede
+      faltar es el contacto, que es la promesa concreta.
     */
     for (const salida of [html, texto]) {
-      expect(salida).toMatch(/no se cobra nada|no te cobramos/i);
+      expect(salida).toMatch(/te contactamos/i);
     }
-  });
-
-  it("y que lo vamos a contactar", () => {
-    expect(texto).toMatch(/contact/i);
   });
 
   it("un presupuesto avisa que el precio llega después", () => {

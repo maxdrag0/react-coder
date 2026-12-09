@@ -48,14 +48,16 @@ importa **si entró y qué pasa ahora**.
 clientes de correo que no muestran HTML, y el texto plano también pesa
 para no caer en spam. Si cambiás una sola, media gente ve lo viejo.
 
-**La frase que más importa** del mail al cliente es esta, y está dos veces
-(en `texto` y en `html`), en la variable `queSigue`:
+**La frase que más importa** del mail al cliente es la variable
+`queSigue`, que está dos veces (en `texto` y en `html`):
 
-> *"Te contactamos para coordinar el pago y el envío. No se cobra nada ahora."*
+> *"Te contactamos para coordinar el pago y el envío."*
 
-Sin eso la persona se queda esperando una pantalla de pago que no existe,
-o cree que algo falló. Si algún día cobrás por la página, esta frase es de
-las primeras que hay que cambiar.
+Es lo que evita que la persona se quede esperando una pantalla de pago que
+no existe. La misma idea se repite en la pantalla del carrito
+(`src/pages/Carrito/Carrito.jsx`, clase `carrito-aviso`), en el modal de
+"Pedido enviado" y en el pie (`src/components/Footer/Footer.jsx`): **si
+cambiás cómo se cobra, son los cuatro lugares a revisar.**
 
 **El costo nunca entra en estos mails.** Un mail se reenvía sin pensarlo.
 

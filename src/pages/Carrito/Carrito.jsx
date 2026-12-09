@@ -265,8 +265,8 @@ function Carrito() {
 
             <p className="carrito-aviso">
               {sinPrecios
-                ? "Te pasamos el presupuesto y coordinamos el pago y el envío. No se cobra nada ahora."
-                : "Te contactamos para coordinar el pago y el envío. No se cobra nada ahora."}
+                ? "Te pasamos el presupuesto y coordinamos el pago y el envío."
+                : "Te contactamos para coordinar el pago y el envío."}
             </p>
           </aside>
         </div>

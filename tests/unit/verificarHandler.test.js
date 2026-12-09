@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const verifyIdToken = vi.fn();
 const generateEmailVerificationLink = vi.fn();
+const getUser = vi.fn();
 const docGet = vi.fn();
 const docSet = vi.fn();
 
@@ -22,6 +23,7 @@ vi.mock("../../api/_lib/firebaseAdmin.js", () => ({
     verifyIdToken: (...a) => verifyIdToken(...a),
     generateEmailVerificationLink: (...a) =>
       generateEmailVerificationLink(...a),
+    getUser: (...a) => getUser(...a),
   },
   db: {
     collection: () => ({
@@ -67,6 +69,7 @@ beforeEach(() => {
     email_verified: false,
   });
   generateEmailVerificationLink.mockReset().mockResolvedValue(LINK_FIREBASE);
+  getUser.mockReset().mockResolvedValue({ displayName: "" });
   // Sin envío previo: nada que frenar.
   docGet.mockReset().mockResolvedValue({ exists: false, data: () => ({}) });
   docSet.mockReset().mockResolvedValue(undefined);
@@ -134,6 +137,41 @@ describe("api/verificar: manda el mail", () => {
   it("saluda por el nombre de pila", async () => {
     await handler(pedido(), respuesta());
     expect(mailEnviado().text).toContain("Hola Ana!");
+  });
+
+  it("busca el nombre en la cuenta cuando el token todavía no lo tiene", async () => {
+    /*
+      Pasa SIEMPRE al registrarse. El nombre se guarda con updateProfile
+      después de crear la cuenta, pero el token que viaja hasta acá se
+      emitió antes, así que no lo trae. Sin esto el mail de bienvenida
+      —el único que todos reciben— saluda sin nombre.
+    */
+    verifyIdToken.mockResolvedValue({
+      uid: "ana",
+      email: "ana@mail.com",
+      email_verified: false,
+    });
+    getUser.mockResolvedValue({ displayName: "Ana Pérez" });
+
+    await handler(pedido(), respuesta());
+
+    expect(getUser).toHaveBeenCalledWith("ana");
+    expect(mailEnviado().text).toContain("Hola Ana!");
+  });
+
+  it("y si tampoco está ahí, saluda igual", async () => {
+    verifyIdToken.mockResolvedValue({
+      uid: "ana",
+      email: "ana@mail.com",
+      email_verified: false,
+    });
+    getUser.mockRejectedValue(new Error("vaya a saber"));
+
+    const res = respuesta();
+    await handler(pedido(), res);
+
+    expect(res.codigo).toBe(200);
+    expect(mailEnviado().text).toContain("Hola!");
   });
 });
 

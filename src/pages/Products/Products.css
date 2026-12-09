@@ -59,11 +59,23 @@
   min-width: 0;
 }
 
+/* La cuenta y el aviso de precios comparten renglon mientras entren:
+   son las dos notas que encabezan la grilla, y apiladas le roban una
+   linea de alto al catalogo en el telefono. */
+.productos-encabezado-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-1) var(--e-4);
+  margin-bottom: var(--e-4);
+}
+
 .productos-cuenta {
   font-size: var(--t-sm);
   color: var(--text-suave);
   font-variant-numeric: tabular-nums;
-  margin: 0 0 var(--e-4);
+  margin: 0;
 }
 
 .productos-cargando {

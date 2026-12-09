@@ -13,6 +13,7 @@ import { sePuedeComprar } from "@/constants/estadoProducto";
 import { usePrecios } from "@/contexts/precios/usePrecios";
 import ConsultarPrecio from "@/components/common/Precio/ConsultarPrecio";
 import { modelosDe } from "@/constants/modelos";
+import AvisoPrecios from "@/components/common/AvisoPrecios/AvisoPrecios";
 import YaEnCarrito from "./YaEnCarrito";
 import { Link } from "react-router-dom";
 import "./ItemDetails.css";
@@ -226,6 +227,10 @@ function ItemDetails({ item }) {
             empujaría la compra fuera de la vista. Se dibuja aunque no haya
             stock: el renglón ya está en el carrito igual. */}
         <YaEnCarrito cartList={cartList} codigo={item.codigo} />
+
+        {/* El aviso va acá y no al pie de la página: tiene que leerse en
+            el mismo golpe de vista que el precio del que habla. */}
+        <AvisoPrecios />
 
         {/* La ficha va DESPUÉS de comprar. Entre el título y el selector
             empujaba el precio y el botón abajo del fold: el comprador tenía

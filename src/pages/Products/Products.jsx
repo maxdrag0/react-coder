@@ -9,6 +9,7 @@ import {
 import { X } from "lucide-react";
 import ItemListContainer from "../../components/ItemListContainer/ItemListContainer";
 import FiltrosProductos from "../../components/FiltrosProductos/FiltrosProductos";
+import AvisoPrecios from "@/components/common/AvisoPrecios/AvisoPrecios";
 import { useProducts } from "../../hooks/useProducts";
 import { precioMinimo } from "../../constants/unidades";
 import { SIN_MARCA } from "../../constants/marcas";
@@ -260,10 +261,16 @@ function Products() {
             </div>
           ) : (
             <>
-              <p className="productos-cuenta">
-                {filtrados.length}{" "}
-                {filtrados.length === 1 ? "producto" : "productos"}
-              </p>
+              {/* El aviso va arriba de la grilla, al lado de la cuenta:
+                  abajo de cien productos no lo lee nadie, y vale para
+                  todos los precios de la pantalla. */}
+              <div className="productos-encabezado-lista">
+                <p className="productos-cuenta">
+                  {filtrados.length}{" "}
+                  {filtrados.length === 1 ? "producto" : "productos"}
+                </p>
+                <AvisoPrecios />
+              </div>
 
               {filtrados.length > 0 ? (
                 <ItemListContainer items={filtrados} />

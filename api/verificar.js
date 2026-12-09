@@ -121,7 +121,23 @@ export default async function handler(req, res) {
       .json({ error: "No pudimos enviar el mail. Escribinos y lo resolvemos." });
   }
 
-  const { html, texto } = cuerpoDeVerificacion(link, usuario.name);
+  /*
+    El nombre no siempre viaja en el token, y en el caso que más importa
+    —el registro— no viaja NUNCA: se guarda con updateProfile después de
+    crear la cuenta, y el token que llega acá se emitió antes. Así que si
+    falta se busca en la cuenta. Que falle esa consulta no vale un mail
+    sin mandar: se saluda sin nombre y listo.
+  */
+  let nombre = usuario.name;
+  if (!nombre) {
+    try {
+      nombre = (await auth.getUser(usuario.uid))?.displayName ?? "";
+    } catch (error) {
+      console.error("No se pudo leer el nombre de la cuenta:", error);
+    }
+  }
+
+  const { html, texto } = cuerpoDeVerificacion(link, nombre);
 
   let ok = false;
   try {

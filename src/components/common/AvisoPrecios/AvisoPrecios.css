@@ -1,0 +1,8 @@
+/* Una nota al pie, no un cartel: tiene que estar a la vista sin competir
+   con el precio que está explicando. */
+.aviso-precios {
+  margin: 0;
+  color: var(--text-tenue);
+  font-size: var(--t-xs);
+  line-height: 1.4;
+}

@@ -5,8 +5,10 @@
 }
 
 /*
-  El costado de la marca. Solo en escritorio: en celular la pantalla es el
-  formulario y nada más.
+  El costado de la marca.
+
+  En celular no se dibuja: ahí lo escaso es el alto —entre las dos barras
+  quedan unos 500px útiles— y el logo ya está en la barra de arriba.
 */
 .auth-marca {
   display: none;
@@ -15,39 +17,40 @@
 @media (min-width: 900px) {
   .auth-marca {
     display: grid;
-    align-content: center;
-    justify-items: start;
-    gap: var(--e-3);
+    place-content: center;
     padding: var(--e-6);
+
     /*
       El resplandor dorado bajo y ancho, como la luz que deja un disparo
-      contra el cielo: lo único que podría ser de esta tienda y de ninguna
-      otra. Antes vivía en un ::before vacío y no se veía que fuera eso.
+      contra el cielo: lo único que podría ser de esta tienda y de
+      ninguna otra.
+
+      Nace FUERA del panel (en 108%) y el panel lo recorta: así se ve
+      como luz que entra, y no como una mancha con borde. Antes el
+      degradado terminaba adentro y dejaba un corte horizontal a media
+      altura.
     */
     background:
       radial-gradient(
-        120% 60% at 50% 115%,
-        color-mix(in srgb, var(--gold) 22%, transparent),
-        transparent 70%
+        95% 58% at 50% 108%,
+        color-mix(in srgb, var(--gold) 34%, transparent),
+        transparent 72%
       ),
       var(--ground);
-    border-right: 1px solid var(--gold-linea);
   }
 
+  /*
+    Ancho en % y no en rem: el logo ya trae el nombre adentro, así que es
+    LA marca de esta mitad y tiene que crecer con ella. Con una medida
+    fija quedaba perdido en un monitor grande.
+  */
   .auth-marca-logo {
-    width: 7rem;
+    width: min(82%, 20rem);
     height: auto;
-  }
-
-  .auth-marca-nombre {
-    margin: 0;
-    font-size: var(--t-xl);
-    font-weight: 700;
-    line-height: 1.1;
-    color: var(--text);
   }
 }
 
+/* Sin transparencias, el degradado se va y queda el fondo liso. */
 @media (prefers-reduced-transparency: reduce) {
   .auth-marca {
     background: var(--ground);

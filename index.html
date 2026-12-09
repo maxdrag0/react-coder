@@ -4,7 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <!--
+      El ícono de la pestaña, en tres formatos porque cada lado lo pide
+      distinto: el .ico lo busca el navegador aunque no se lo nombre (y
+      adentro lleva 16, 32 y 48 para que no se vea pixelado en pantallas
+      retina), el PNG de 192 es el que usa Android al agregar a la
+      pantalla de inicio, y el apple-touch-icon es el de iPhone.
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PiroMAD — Pirotecnia</title>
   </head>

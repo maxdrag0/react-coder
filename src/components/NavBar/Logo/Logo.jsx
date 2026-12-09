@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import logo from "./assets/logo-pirotecnia.png";
+import logo from "./assets/logo-piromad.png";
 import "./Logo.css";
 
 function Logo() {

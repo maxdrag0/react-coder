@@ -1,30 +1,39 @@
-import logo from "@/components/NavBar/Logo/assets/logo-pirotecnia.png";
+import logo from "./logo-completo.png";
 import "./AuthCard.css";
 
 /*
   La pantalla de entrar y la de registrarse.
 
-  En escritorio son dos mitades. La izquierda no es decoración: antes era un
-  pseudo-elemento vacío —un rectángulo negro sin nada adentro— que se leía
-  como una parte de la página que no cargó. Ahora lleva la marca y lo que
-  esta tienda vende, que es lo que hace que entrar se sienta parte del sitio
-  y no un formulario suelto.
+  UNA SOLA PIEZA, no dos. Antes eran dos cajas sueltas: la marca ocupaba
+  media pantalla con su propio fondo y el formulario flotaba en la otra
+  mitad, y como el fondo de la marca medía lo que medía su contenido,
+  terminaba en un borde horizontal en el aire. Se leía como dos pedazos
+  que no cerraban.
 
-  La tarjeta tiene que entrar SIN SCROLL en una notebook. Una pantalla de
-  entrar que obliga a bajar para encontrar el botón es un trámite más largo
-  de lo que es.
+  Ahora las dos mitades viven adentro del mismo panel redondeado, con un
+  solo borde y una sola sombra: la marca a la izquierda, el formulario a
+  la derecha, misma altura, el resplandor recortado por las esquinas.
+
+  EN CELULAR LA MARCA NO SE DIBUJA, y es a propósito. Lo que se pidió es
+  que la pantalla entre SIN SCROLL, y ahí el alto es lo escaso: entre la
+  barra de arriba y la de abajo quedan unos 500px útiles en un teléfono
+  común. El logo ya está en la barra de arriba, a diez píxeles de donde
+  estaría acá.
 */
 const AuthCard = ({ titulo, subtitulo, children }) => (
   <div className="auth">
-    <aside className="auth-marca" aria-hidden="true">
-      <img className="auth-marca-logo" src={logo} alt="" />
-      <p className="auth-marca-nombre">PiroMAD</p>
-    </aside>
+    <div className="auth-panel">
+      {/* aria-hidden: el nombre de la marca ya está en el título de la
+          página y en la barra. Repetirlo es ruido para quien escucha. */}
+      <aside className="auth-marca" aria-hidden="true">
+        <img className="auth-marca-logo" src={logo} alt="" />
+      </aside>
 
-    <div className="auth-card">
-      <h2>{titulo}</h2>
-      {subtitulo && <p className="auth-subtitulo">{subtitulo}</p>}
-      {children}
+      <div className="auth-card">
+        <h2>{titulo}</h2>
+        {subtitulo && <p className="auth-subtitulo">{subtitulo}</p>}
+        {children}
+      </div>
     </div>
   </div>
 );

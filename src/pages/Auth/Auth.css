@@ -1,27 +1,54 @@
+/*
+  ENTRAR Y REGISTRARSE.
+
+  La regla que manda todo este archivo: la pantalla tiene que ENTRAR, sin
+  barra de scroll. Un login que obliga a bajar para encontrar el botón
+  alarga un trámite de diez segundos, y en celular el botón queda tapado
+  por la barra de abajo, que es lo que estaba pasando.
+
+  El alto disponible NO es 100dvh: la barra de arriba está en el flujo y
+  la de abajo es fija y tapa el final. Hay que descontar las dos. La
+  versión anterior descontaba solo la de abajo y se pasaba de largo por
+  los 56px de la de arriba, justo lo que se veía cortado.
+*/
 .auth {
   display: grid;
-  min-height: calc(100dvh - 68px);
-  align-items: center;
-  justify-items: center;
-  padding: var(--e-5) var(--e-4);
+  place-items: center;
+  min-height: calc(100dvh - var(--alto-nav) - var(--alto-nav-abajo));
+  padding: var(--e-4);
+}
+
+/*
+  UNA SOLA PIEZA. La marca y el formulario comparten panel: un borde, una
+  sombra, unas esquinas. Antes eran dos cajas sueltas y el fondo de la
+  marca terminaba en un borde horizontal en el aire, a media pantalla.
+
+  overflow: hidden es lo que deja que el resplandor de la marca nazca
+  afuera y se recorte contra las esquinas.
+*/
+.auth-panel {
+  width: 100%;
+  max-width: 26rem;
+  display: grid;
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--elev-2);
 }
 
 .auth-card {
-  width: 100%;
-  max-width: 24rem;
   display: grid;
+  align-content: start;
   gap: var(--e-4);
-  padding: var(--e-6);
-  background: var(--surface);
-  border-radius: var(--r-card);
-  box-shadow: var(--elev-1);
+  padding: var(--e-5);
 }
 
-/* --t-xl son 31px: en una tarjeta de 24rem el título pesaba más que el
+/* --t-xl son 31px: en una tarjeta angosta el título pesaba más que el
    formulario, que es a lo que la persona viene. */
 .auth-card h2 {
   font-size: var(--t-lg);
   line-height: 1.15;
+  margin: 0;
 }
 
 .auth-form {
@@ -53,40 +80,66 @@
 }
 
 /*
-  En escritorio, dos mitades: la marca a la izquierda y el formulario a la
-  derecha. El costado dejo de ser un ::before vacio —un rectangulo negro que
-  se leia como algo que no cargo— y pasa a ser un <aside> con contenido, en
-  AuthCard.
+  TELÉFONOS BAJOS. Lo que se achica es el AIRE y nunca la letra ni el alto
+  de los campos: un campo más chico es más difícil de tocar, y el problema
+  nunca fue el tamaño del texto.
 */
-@media (min-width: 900px) {
+@media (max-height: 740px) {
   .auth {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    justify-items: stretch;
-    padding: 0;
+    padding: var(--e-2);
   }
 
   .auth-card {
-    justify-self: center;
-    align-self: center;
-    box-shadow: var(--elev-2);
+    gap: var(--e-3);
+    padding: var(--e-4);
+  }
+
+  .auth-form {
+    gap: var(--e-3);
   }
 }
 
 /*
-  La tarjeta tiene que ENTRAR en la pantalla. Medida en Chrome con el CSS
-  compilado: en una notebook de 1366x638 la version anterior pedia mas alto
-  del que habia, asi que la pagina tenia barra de scroll y el boton de
-  entrar quedaba abajo del borde. Una pantalla de login que obliga a
-  scrollear alarga un tramite de diez segundos.
+  ESCRITORIO: dos mitades adentro del mismo panel, de la misma altura.
 
-  Lo que se achica es el AIRE, no la letra: los campos y el boton conservan
-  su tamaño tactil.
+  No hay barra de abajo acá, así que el alto disponible es la pantalla
+  menos la barra de arriba.
+*/
+@media (min-width: 900px) {
+  .auth {
+    min-height: calc(100dvh - var(--alto-nav));
+    padding: var(--e-5);
+  }
 
-  Va al FINAL del archivo a proposito: un media query no aporta
-  especificidad, asi que si estuviera arriba de .auth-card le ganaria la
-  regla base y no se aplicaria nada.
+  .auth-panel {
+    /* La marca un poco más angosta que el formulario: el formulario es a
+       lo que se viene, la marca es el marco. */
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    max-width: 58rem;
+    /* Alto fijo y no "lo que mida el formulario": así la mitad de la
+       marca tiene aire de sobra para respirar y las dos miden igual. */
+    min-height: 30rem;
+  }
+
+  .auth-card {
+    align-content: center;
+    padding: var(--e-7);
+    border-left: 1px solid var(--gold-linea);
+  }
+}
+
+/*
+  Notebooks de pantalla baja: 1366x638 es una medida real y común. Igual
+  que en el teléfono, se achica el aire y el panel deja de pedir 30rem.
+
+  VA AL FINAL A PROPÓSITO: un media query no aporta especificidad, así que
+  arriba del bloque de 900px le ganaría el de abajo y no se aplicaría.
 */
 @media (max-height: 820px) and (min-width: 900px) {
+  .auth-panel {
+    min-height: 26rem;
+  }
+
   .auth-card {
     gap: var(--e-3);
     padding: var(--e-5);

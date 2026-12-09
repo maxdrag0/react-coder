@@ -2,13 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const createUserMock = vi.fn();
 const updateProfileMock = vi.fn();
-const sendEmailVerificationMock = vi.fn();
+const pedirMailMock = vi.fn();
 const setDocMock = vi.fn();
 
 vi.mock("firebase/auth", () => ({
   createUserWithEmailAndPassword: (...a) => createUserMock(...a),
   updateProfile: (...a) => updateProfileMock(...a),
-  sendEmailVerification: (...a) => sendEmailVerificationMock(...a),
   signInWithEmailAndPassword: vi.fn(),
   signOut: vi.fn(),
   GoogleAuthProvider: class {},
@@ -22,6 +21,17 @@ vi.mock("firebase/firestore", () => ({
 }));
 vi.mock("@/utils/firebase", () => ({ auth: {}, db: {} }));
 
+/*
+  El mail de verificacion lo manda la tienda (api/verificar.js) y ya no el
+  SDK de Firebase: el de Firebase viene en ingles, desde un remitente de
+  Google y con un link a una pagina de Google que la consola no deja
+  cambiar. Lo que esta prueba cuida sigue siendo lo mismo: que se pida, y
+  que si falla NO voltee un registro que ya creo la cuenta.
+*/
+vi.mock("@/services/api/verificacion", () => ({
+  pedirMailDeVerificacion: (...a) => pedirMailMock(...a),
+}));
+
 const { registerWithEmail } = await import("@/services/firebase/authFirebase");
 
 const USUARIO = { uid: "u1", email: "ana@mail.com" };
@@ -29,7 +39,7 @@ const USUARIO = { uid: "u1", email: "ana@mail.com" };
 beforeEach(() => {
   createUserMock.mockClear().mockResolvedValue({ user: USUARIO });
   updateProfileMock.mockClear().mockResolvedValue(undefined);
-  sendEmailVerificationMock.mockClear().mockResolvedValue(undefined);
+  pedirMailMock.mockClear().mockResolvedValue({ enviado: true });
   setDocMock.mockClear().mockResolvedValue(undefined);
 });
 
@@ -46,7 +56,7 @@ describe("registerWithEmail", () => {
       displayName: "Ana Pérez",
     });
     expect(setDocMock).toHaveBeenCalled();
-    expect(sendEmailVerificationMock).toHaveBeenCalledWith(USUARIO);
+    expect(pedirMailMock).toHaveBeenCalled();
     expect(r.avisos).toEqual([]);
   });
 
@@ -58,7 +68,7 @@ describe("registerWithEmail", () => {
     // como una contradicción.
     const e = new Error("auth/too-many-requests");
     e.code = "auth/too-many-requests";
-    sendEmailVerificationMock.mockImplementation(() => Promise.reject(e));
+    pedirMailMock.mockImplementation(() => Promise.reject(e));
 
     const r = await registerWithEmail("ana@mail.com", "contrasenia8", "Ana");
 
@@ -97,7 +107,7 @@ describe("registerWithEmail", () => {
     ).rejects.toHaveProperty("code", "auth/email-already-in-use");
 
     expect(setDocMock).not.toHaveBeenCalled();
-    expect(sendEmailVerificationMock).not.toHaveBeenCalled();
+    expect(pedirMailMock).not.toHaveBeenCalled();
   });
 
   it("nunca escribe el campo role en el perfil", async () => {

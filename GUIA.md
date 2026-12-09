@@ -36,6 +36,29 @@ para no caer en spam.
 La dirección desde la que salen está en `api/_lib/avisarPedido.js`,
 constante `REMITENTE`.
 
+### El mail de "confirmá tu email"
+
+**`api/_lib/mailVerificacion.js`** (`ASUNTO` y `cuerpoDeVerificacion`), que
+manda **`api/verificar.js`**. El remitente es la constante `REMITENTE` de
+ese mismo archivo.
+
+Este mail **ya no lo manda Firebase**, y conviene saber por qué antes de
+tocarlo. Firebase no deja cambiar la *action URL* de sus mails: la consola
+manda un `PATCH` a `notification.sendEmail.callbackUri` y el backend
+contesta **400**. Es un candado de Google contra el phishing, no algo que
+se arregle configurando el proyecto. Tampoco sirve apuntarla al dominio
+propio con `/__/auth/action`: esa ruta está reservada.
+
+La vuelta: el Admin SDK genera el link, y de ese link solo se usa el
+`oobCode` —el código de un solo uso—. Con eso se arma la dirección contra
+`/auth/accion`, que es la pantalla propia. Eso vive en
+`api/_lib/linkDeAccion.js`. **La action URL del proyecto queda como está:
+no hay que tocarla.**
+
+El mail de **recuperar contraseña** sigue siendo el de Firebase (inglés,
+remitente de Google). Pasarlo acá es posible pero necesita cuidado: ese
+endpoint no puede pedir sesión, así que queda abierto.
+
 ### El presupuesto que se le manda al cliente
 
 | Qué | Archivo |

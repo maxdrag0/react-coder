@@ -5,11 +5,11 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   updateProfile,
-  sendEmailVerification,
   sendPasswordResetEmail,
 } from "firebase/auth";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/utils/firebase";
+import { pedirMailDeVerificacion } from "@/services/api/verificacion";
 
 // El perfil NO incluye `role`: las reglas de Firestore rechazan ese campo
 // desde el cliente. Hay exactamente dos roles y salen del token: con el
@@ -57,8 +57,17 @@ export const registerWithEmail = async (email, password, name, telefono) => {
     avisos,
   );
 
+  /*
+    El mail de verificación lo manda la tienda y no Firebase: el de
+    Firebase viene en inglés, desde un remitente de Google y con un link a
+    una página de Google que la consola no deja cambiar.
+
+    Va por último a propósito. Necesita el token de la sesión, que recién
+    existe una vez creada la cuenta, y si falla la cuenta YA está hecha:
+    por eso degrada a un aviso en vez de subir como error.
+  */
   await intentar(
-    () => sendEmailVerification(user),
+    () => pedirMailDeVerificacion(),
     "No pudimos enviarte el mail de verificación. Reenvialo desde tu perfil.",
     avisos,
   );
@@ -90,7 +99,4 @@ export const logoutUser = () => signOut(auth);
 export const enviarResetPassword = (email) =>
   sendPasswordResetEmail(auth, email);
 
-export const reenviarVerificacion = () => {
-  if (!auth.currentUser) throw new Error("No hay sesión activa");
-  return sendEmailVerification(auth.currentUser);
-};
+export const reenviarVerificacion = () => pedirMailDeVerificacion();

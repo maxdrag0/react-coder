@@ -24,11 +24,29 @@ const VerificacionPendiente = () => {
   if (!user || verificado) return null;
 
   const reenviar = async () => {
+    setEstado(null);
     try {
-      await reenviarVerificacion();
+      const { yaVerificado } = await reenviarVerificacion();
+
+      // Pasa al verificar en otra pestaña y volver a esta: no hay mail que
+      // mandar, y decir "te lo reenviamos" dejaría esperando uno que no va
+      // a llegar.
+      if (yaVerificado) {
+        await refrescarVerificacion();
+        return;
+      }
+
       setEstado("Te reenviamos el mail. Revisá tu correo.");
-    } catch {
-      setEstado("No pudimos reenviarlo. Esperá unos minutos y probá de nuevo.");
+    } catch (error) {
+      /*
+        El mensaje viene escrito del servidor —"recién te mandamos uno",
+        "probá de nuevo en un rato"— y es lo único que explica qué pasó.
+        Taparlo con uno genérico sería perderlo.
+      */
+      setEstado(
+        error?.message ||
+          "No pudimos reenviarlo. Esperá unos minutos y probá de nuevo.",
+      );
     }
   };
 

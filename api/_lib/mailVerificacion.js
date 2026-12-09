@@ -22,7 +22,9 @@ const escapar = (valor) =>
 
 /** Solo el nombre de pila: "Hola Ana Perez" suena a formulario. */
 const nombreDePila = (nombre) =>
-  String(nombre ?? "").trim().split(/\s+/)[0] || "";
+  String(nombre ?? "")
+    .trim()
+    .split(/\s+/)[0] || "";
 
 export const ASUNTO = "Confirmá tu email — PiroMAD";
 
@@ -43,10 +45,6 @@ export const cuerpoDeVerificacion = (link, nombre = "") => {
     "Confirmá tu email para poder enviar pedidos en PiroMAD.",
     "",
     link,
-    "",
-    "Te lo pedimos por una razón: en PiroMAD no se paga por la página, así",
-    "que después de tu pedido te escribimos para coordinar el pago y la",
-    "entrega. Si la dirección está mal escrita, no hay forma de hacerlo.",
     "",
     "El link sirve una sola vez. Si vence, pedí uno nuevo desde tu perfil.",
     "",
@@ -72,12 +70,6 @@ export const cuerpoDeVerificacion = (link, nombre = "") => {
             text-decoration:none;border-radius:6px;font-weight:600">
     Confirmar mi email
   </a>
-
-  <p style="font-size:13px;color:#555;margin:24px 0 0;line-height:1.5">
-    Te lo pedimos por una razón: en PiroMAD no se paga por la página, así que
-    después de tu pedido te escribimos para coordinar el pago y la entrega.
-    Si la dirección está mal escrita, no hay forma de hacerlo.
-  </p>
 
   <p style="font-size:13px;color:#555;margin:12px 0 0;line-height:1.5">
     El link sirve una sola vez. Si vence, pedí uno nuevo desde tu perfil.

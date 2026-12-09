@@ -11,59 +11,145 @@ rompe, el test te dice qué suposición cambiaste.
 
 ## 1. Textos que ve la gente
 
-### El mensaje de WhatsApp
+### Índice rápido: todo lo que alguien recibe
 
-| Qué | Archivo |
-|---|---|
-| El que se arma al contactar por un **pedido** (link del teléfono en la tabla) | `src/utils/mensajeWhatsapp.js` → `mensajeDePedido` |
-| El que acompaña al **presupuesto en PDF** (botón WhatsApp en Gestionar) | `src/pages/Admin/compartirPresupuesto.js` → `mensajeDePresupuesto` |
+| Lo que recibe | Quién lo recibe | Cuándo | Archivo |
+|---|---|---|---|
+| Mail **"Pedido nuevo de ..."** | Vos | Entra un pedido | `api/_lib/mailPedido.js` → `asuntoDeAviso` + `cuerpoDeAviso` |
+| Mail **"Recibimos tu pedido"** | El cliente | Entra un pedido | `api/_lib/mailPedido.js` → `asuntoDeConfirmacion` + `cuerpoDeConfirmacion` |
+| Mail **"Confirmá tu email"** | El cliente | Se registra con mail | `api/_lib/mailVerificacion.js` → `ASUNTO` + `cuerpoDeVerificacion` |
+| Mail **recuperar contraseña** | El cliente | Pide recuperarla | **No es nuestro**: lo manda Firebase (ver más abajo) |
+| **WhatsApp** por un pedido | El cliente | Tocás el teléfono en la tabla de pedidos | `src/utils/mensajeWhatsapp.js` → `mensajeDePedido` |
+| **WhatsApp** con el presupuesto | El cliente | Botón WhatsApp en Gestionar pedido | `src/pages/Admin/compartirPresupuesto.js` → `mensajeDePresupuesto` |
+| **PDF** del presupuesto | El cliente | Va adjunto al WhatsApp o se descarga | `src/pages/Admin/pdfPresupuesto.js` |
+| **Excel** del presupuesto | Vos | Botón "Exportar presupuesto" | `src/pages/Admin/exportarPresupuesto.js` |
+| **Hoja para imprimir** | El cliente | Ctrl+P desde Gestionar | `src/pages/Admin/PresupuestoImprimible.jsx` |
 
-### Los mails automáticos
+**Truco para encontrar cualquier texto:** copiá un pedazo del texto que
+querés cambiar y buscalo en todo el proyecto. En VS Code es
+`Ctrl+Shift+F`. Casi siempre aparece una sola vez.
 
-Los dos viven en el mismo archivo: **`api/_lib/mailPedido.js`**
+---
 
-| Qué | Función |
-|---|---|
-| Asunto del aviso que te llega a vos | `asuntoDeAviso` |
-| Cuerpo del aviso (HTML y texto) | `cuerpoDeAviso` |
-| Asunto de la confirmación al cliente | `asuntoDeConfirmacion` |
-| Cuerpo de la confirmación | `cuerpoDeConfirmacion` |
+### Los dos mails de un pedido
 
-Cada función devuelve `{ html, texto }`. **Editá las dos versiones**: hay
+Viven juntos en **`api/_lib/mailPedido.js`**, y son mails distintos a
+propósito: a vos te importa **cómo atender** el pedido, al cliente le
+importa **si entró y qué pasa ahora**.
+
+| Función | Qué es | Buscá este texto |
+|---|---|---|
+| `asuntoDeAviso` | El asunto del tuyo. Es lo que se lee en la notificación del teléfono, donde decidís si lo abrís ahora | `Pedido nuevo de` |
+| `cuerpoDeAviso` | El tuyo: cliente, teléfono, envío, productos, total y el link directo a la pantalla del pedido | `Entró un pedido nuevo.` |
+| `asuntoDeConfirmacion` | El asunto del cliente | `Recibimos tu pedido — PiroMAD` |
+| `cuerpoDeConfirmacion` | El del cliente: qué pidió, el total y **qué pasa ahora** | `Recibimos tu pedido. Esto es lo que pediste:` |
+
+**Cada función devuelve `{ html, texto }` y hay que editar LAS DOS.** Hay
 clientes de correo que no muestran HTML, y el texto plano también pesa
-para no caer en spam.
+para no caer en spam. Si cambiás una sola, media gente ve lo viejo.
 
-La dirección desde la que salen está en `api/_lib/avisarPedido.js`,
-constante `REMITENTE`.
+**La frase que más importa** del mail al cliente es esta, y está dos veces
+(en `texto` y en `html`), en la variable `queSigue`:
 
-### El mail de "confirmá tu email"
+> *"Te contactamos para coordinar el pago y el envío. No se cobra nada ahora."*
 
-**`api/_lib/mailVerificacion.js`** (`ASUNTO` y `cuerpoDeVerificacion`), que
-manda **`api/verificar.js`**. El remitente es la constante `REMITENTE` de
-ese mismo archivo.
+Sin eso la persona se queda esperando una pantalla de pago que no existe,
+o cree que algo falló. Si algún día cobrás por la página, esta frase es de
+las primeras que hay que cambiar.
 
-Este mail **ya no lo manda Firebase**, y conviene saber por qué antes de
-tocarlo. Firebase no deja cambiar la *action URL* de sus mails: la consola
+**El costo nunca entra en estos mails.** Un mail se reenvía sin pensarlo.
+
+**Quién los manda:** `api/_lib/avisarPedido.js`. Ahí está el remitente
+(`REMITENTE`) y la regla de que **un fallo del mail no voltea el pedido**:
+cuando esto corre el pedido ya está escrito y el cliente ya vio que salió.
+
+**A dónde te llega el tuyo:** variable `MAIL_AVISOS` en Vercel (sección 5).
+
+---
+
+### El mail de "Confirmá tu email"
+
+**`api/_lib/mailVerificacion.js`** — `ASUNTO` y `cuerpoDeVerificacion`.
+También devuelve `{ html, texto }`: editá las dos.
+Lo manda **`api/verificar.js`**, y el remitente es la constante
+`REMITENTE` de ese archivo.
+
+Buscá `Confirmá tu email para poder enviar pedidos` para caer parado.
+
+El mail explica **por qué** se verifica, y eso no es relleno: el pedido
+viaja sin pago y el mail es la única forma de contactar a quien lo hizo.
+Una dirección mal escrita es un pedido que nadie puede atender.
+
+#### Por qué este mail no lo manda Firebase (leer antes de tocar)
+
+Firebase **no deja cambiar la *action URL*** de sus mails: la consola
 manda un `PATCH` a `notification.sendEmail.callbackUri` y el backend
 contesta **400**. Es un candado de Google contra el phishing, no algo que
-se arregle configurando el proyecto. Tampoco sirve apuntarla al dominio
-propio con `/__/auth/action`: esa ruta está reservada.
+se arregle configurando el proyecto. Apuntarla al dominio propio con
+`/__/auth/action` tampoco sirve: esa ruta está reservada por Firebase.
 
-La vuelta: el Admin SDK genera el link, y de ese link solo se usa el
-`oobCode` —el código de un solo uso—. Con eso se arma la dirección contra
-`/auth/accion`, que es la pantalla propia. Eso vive en
-`api/_lib/linkDeAccion.js`. **La action URL del proyecto queda como está:
-no hay que tocarla.**
+La vuelta: el Admin SDK **genera** el link, y de ese link lo único que
+vale es el `oobCode` —un código de un solo uso que valida el servidor de
+Firebase—. Con ese código armamos la dirección nosotros, contra
+`/auth/accion`, que es nuestra pantalla. Eso vive en
+**`api/_lib/linkDeAccion.js`**.
 
-El mail de **recuperar contraseña** sigue siendo el de Firebase (inglés,
-remitente de Google). Pasarlo acá es posible pero necesita cuidado: ese
-endpoint no puede pedir sesión, así que queda abierto.
+**La action URL del proyecto queda como está. No hay que tocarla.**
 
-### El presupuesto que se le manda al cliente
+La pantalla a la que lleva el link es `src/pages/Auth/AccionMail.jsx`.
+
+#### El de recuperar contraseña sigue siendo de Firebase
+
+En inglés y con remitente de Google. Se edita en la consola de Firebase
+(Authentication → Templates), con el mismo candado: el texto sí, la action
+URL no.
+
+Pasarlo acá es posible —la misma vuelta del `oobCode` sirve, y
+`AccionMail.jsx` ya sabe manejar `resetPassword`— pero necesita otro
+cuidado: ese endpoint **no puede pedir sesión**, porque quien olvidó la
+contraseña no puede iniciarla. Queda abierto a internet, así que hay que
+limitarlo por IP y contestar siempre lo mismo exista o no la cuenta, para
+que no sirva para averiguar quién tiene cuenta.
+
+---
+
+### Los dos mensajes de WhatsApp
+
+| Función | Dónde se dispara | Buscá este texto |
+|---|---|---|
+| `mensajeDePedido` en `src/utils/mensajeWhatsapp.js` | El teléfono del cliente en la tabla de pedidos | `¿Coordinamos el pago y el envío?` |
+| `mensajeDePresupuesto` en `src/pages/Admin/compartirPresupuesto.js` | Botón WhatsApp en Gestionar pedido | `Te paso el presupuesto:` |
+
+Los dos arrancan con **"Hola {nombre de pila}!"** y se arman renglón por
+renglón, descartando lo que falte: un pedido viejo o incompleto da un
+mensaje más corto, nunca uno con `undefined` adentro.
+
+**Diferencias que conviene conocer antes de editarlos:**
+
+- `mensajeDePedido` corta la lista en **6 renglones** (constante
+  `MAX_RENGLONES`) y resume el sobrante. Un WhatsApp de treinta renglones
+  no se lee.
+- `mensajeDePresupuesto` lleva solo productos y total: **el detalle va en
+  el PDF** que se adjunta.
+- Si el pedido es un **presupuesto** los dos cambian el final: no hay
+  total que prometer, se ofrece pasarlo.
+- Los `*asteriscos*` en `mensajeDePresupuesto` son negrita de WhatsApp.
+- Los saltos de línea viajan como `%0A` gracias a `encodeURIComponent` en
+  `linkDeWhatsapp`. Si armás el link a mano, se pierden.
+
+**El PDF no viaja por el link de `wa.me`**: un link solo lleva texto. Se
+adjunta con el menú de compartir del teléfono
+(`navigator.share` con archivos), y si el navegador no puede, el PDF se
+descarga y se abre WhatsApp con el texto. Eso está en
+`compartirPresupuesto` del mismo archivo.
+
+---
+
+### El presupuesto: tres formatos, una sola cuenta
 
 | Qué | Archivo |
 |---|---|
-| Los renglones y los totales (los tres formatos los usan) | `src/pages/Admin/lineasPresupuesto.js` |
+| **Los renglones y los totales** (los tres formatos los usan) | `src/pages/Admin/lineasPresupuesto.js` |
 | El Excel | `src/pages/Admin/exportarPresupuesto.js` |
 | La hoja para imprimir / Ctrl+P | `src/pages/Admin/PresupuestoImprimible.jsx` |
 | El PDF que se manda por WhatsApp | `src/pages/Admin/pdfPresupuesto.js` |
@@ -72,22 +158,32 @@ endpoint no puede pedir sesión, así que queda abierto.
 los tres toman la cuenta. Si tocás uno solo, el cliente recibe dos totales
 distintos del mismo pedido.
 
+El texto del pie —*"Los precios pueden cambiar sin aviso. Este presupuesto
+no reserva stock."*— está **repetido** en `pdfPresupuesto.js` y en
+`PresupuestoImprimible.jsx`. Si lo cambiás, cambialo en los dos.
+
+Y el aviso de que **falta cotizar algún renglón** aparece en los tres
+formatos y en el WhatsApp. Está ahí a propósito: mandar un total que deja
+un producto afuera en silencio es cotizar de menos, y lo descubre el
+cliente.
+
+---
+
 ### Textos sueltos de la tienda
 
-Están en el componente de cada pantalla, en `src/pages/`. Los más
-buscados:
+Están en el componente de cada pantalla. Los más buscados:
 
-- Carrito y el modal de "pedido enviado": `src/pages/Carrito/Carrito.jsx`
-- El cartel de "falta verificar el mail":
-  `src/components/auth/VerificacionPendiente/VerificacionPendiente.jsx`
-- La pantalla a la que llegan los links de los mails de Firebase:
-  `src/pages/Auth/AccionMail.jsx`
-- La card del catálogo, con el botón de agregar sin entrar:
-  `src/components/Item/Item.jsx` y `src/components/Item/AgregarRapido.jsx`
-- El aviso de "ya tenés N en el carrito" del detalle:
-  `src/components/ItemDetails/YaEnCarrito.jsx`
-- El botón de volver del detalle, y a dónde vuelve:
-  `src/components/common/Volver/destinoDeVuelta.js`
+| Texto | Archivo |
+|---|---|
+| "Los precios pueden sufrir modificaciones sin previo aviso" (catálogo y ficha) | `src/components/common/AvisoPrecios/AvisoPrecios.jsx` |
+| El carrito y el modal de "pedido enviado" | `src/pages/Carrito/Carrito.jsx` |
+| El cartel de "falta verificar el mail" | `src/components/auth/VerificacionPendiente/VerificacionPendiente.jsx` |
+| La pantalla donde caen los links de los mails | `src/pages/Auth/AccionMail.jsx` |
+| "Consultar precio" (modo presupuesto) | `src/components/common/Precio/ConsultarPrecio.jsx` |
+| La card del catálogo y su botón de agregar | `src/components/Item/Item.jsx` y `src/components/Item/AgregarRapido.jsx` |
+| "Ya tenés N en el carrito" (en la ficha) | `src/components/ItemDetails/YaEnCarrito.jsx` |
+| El botón de volver de la ficha, y a dónde vuelve | `src/components/common/Volver/destinoDeVuelta.js` |
+| Los errores de login y registro traducidos | `src/constants/authErrors.js` |
 
 ### Los filtros del catálogo viven en la URL
 
@@ -201,12 +297,17 @@ las variables al construirse.
 
 ### Firebase (consola)
 
-- **Nombre que aparece en los mails**: ⚙️ Configuración → General →
-  Nombre público.
-- **Plantillas de los mails de verificar / recuperar contraseña**:
-  Authentication → Templates. El idioma ya se fija desde el código
-  (`src/utils/firebase.js`, `auth.languageCode`).
-- **Dominios autorizados**: Authentication → Settings.
+- **Plantilla del mail de recuperar contraseña**: Authentication →
+  Templates. Es **el único mail que sigue mandando Firebase**: el de
+  verificar lo manda la tienda (sección 1). El idioma se fija desde el
+  código (`src/utils/firebase.js`, `auth.languageCode`).
+  **La *action URL* de esa pantalla no se puede cambiar** —Firebase
+  contesta 400—, y no hace falta tocarla.
+- **Nombre que aparece en el mail de Firebase**: ⚙️ Configuración →
+  General → Nombre público. No afecta a los mails de la tienda, que salen
+  por Resend: ese remitente está en el código.
+- **Dominios autorizados**: Authentication → Settings. `piromad.com` y
+  `www.piromad.com` tienen que estar o el registro falla.
 
 ### Reglas de Firestore
 

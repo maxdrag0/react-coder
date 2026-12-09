@@ -144,7 +144,9 @@ export const cuerpoDeAviso = (pedido, sitio = "") => {
 
 /** Solo el nombre de pila: "Hola Ana Perez" suena a formulario. */
 const nombreDePila = (pedido) =>
-  String(pedido?.buyer?.name ?? "").trim().split(/\s+/)[0] || "";
+  String(pedido?.buyer?.name ?? "")
+    .trim()
+    .split(/\s+/)[0] || "";
 
 export const asuntoDeConfirmacion = (pedido) =>
   esPresupuesto(pedido)
@@ -169,8 +171,8 @@ export const cuerpoDeConfirmacion = (pedido) => {
     : `Total: ${formatearTotal(pedido?.total ?? 0)}`;
 
   const queSigue = presupuesto
-    ? "Te contactamos con el precio y, si te sirve, coordinamos la entrega. No se cobra nada ahora."
-    : "Te contactamos para coordinar el pago y el envío. No se cobra nada ahora.";
+    ? "Te contactamos con el precio y coordinamos la entrega."
+    : "Te contactamos para coordinar el pago y el envío.";
 
   const texto = [
     saludo,

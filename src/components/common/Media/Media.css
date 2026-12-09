@@ -63,3 +63,19 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* El ▶ sobre la miniatura del video. Centrado y chico: la tira mide 52px,
+   así que compite con poco. */
+.media-tira {
+  position: relative;
+}
+
+.media-tira-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: color-mix(in srgb, var(--ground) 45%, transparent);
+  pointer-events: none;
+}

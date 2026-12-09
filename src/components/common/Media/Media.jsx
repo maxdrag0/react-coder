@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import { Play } from "lucide-react";
 import MediaPlaceholder from "../MediaPlaceholder/MediaPlaceholder";
 import { urlDeEmbed, miniaturaDe } from "@/utils/videoEmbed";
-import { fotosDe, portadaDe } from "@/constants/fotos";
+import { portadaDe } from "@/constants/fotos";
+import { piezasDe } from "./piezasDe";
 import "./Media.css";
 
 /**
@@ -14,55 +16,69 @@ import "./Media.css";
  * se reconoce por la caja— y prometía un reproductor que la card no tiene.
  * Que hay video lo avisa la card con un pin en una esquina (ver Item.jsx).
  *
- * modo="completo" (el detalle) muestra el video si hay, y si no una galería:
- * la foto grande más las miniaturas para cambiarla. Con una sola foto no hay
+ * modo="completo" (el detalle) es un carrusel: la pieza grande arriba y las
+ * miniaturas abajo para cambiarla. Las fotos van primero y el video es una
+ * pieza más, no un reemplazo de la galería. Con una sola pieza no hay
  * miniaturas, porque elegir entre una opción no es elegir.
  */
 const Media = ({ item, modeloId = null, titulo = "", modo = "portada" }) => {
-  const embed = urlDeEmbed(item?.videoUrl);
-  const fotos = fotosDe(item, modeloId);
   const [elegida, setElegida] = useState(0);
 
   // Al cambiar de modelo cambian las fotos: el índice viejo podría no existir.
   useEffect(() => setElegida(0), [modeloId, item?.codigo]);
 
-  if (modo === "completo" && embed) {
-    return (
-      <iframe
-        className="media-video"
-        src={embed}
-        title={titulo ? `Video de ${titulo}` : "Video del producto"}
-        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-        loading="lazy"
-      />
-    );
-  }
-
   if (modo === "completo") {
-    const principal = fotos[Math.min(elegida, fotos.length - 1)] ?? null;
-    if (!principal) return <MediaPlaceholder />;
+    const piezas = piezasDe(item, modeloId);
+    const actual = piezas[Math.min(elegida, piezas.length - 1)] ?? null;
+    if (!actual) return <MediaPlaceholder />;
+
+    const hayVideo = piezas.some((p) => p.tipo === "video");
 
     return (
       <div className="media-galeria">
-        <img src={principal} alt="" className="media-galeria-grande" />
+        {actual.tipo === "video" ? (
+          <iframe
+            className="media-video"
+            src={actual.url}
+            title={titulo ? `Video de ${titulo}` : "Video del producto"}
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            loading="lazy"
+          />
+        ) : (
+          <img src={actual.url} alt="" className="media-galeria-grande" />
+        )}
 
-        {fotos.length > 1 && (
+        {piezas.length > 1 && (
           <div
             className="media-tiras"
             role="group"
-            aria-label="Fotos del producto"
+            aria-label={
+              hayVideo ? "Fotos y video del producto" : "Fotos del producto"
+            }
           >
-            {fotos.map((f, i) => (
+            {piezas.map((p, i) => (
               <button
-                key={f}
+                key={p.clave}
                 type="button"
                 className={`media-tira ${i === elegida ? "activa" : ""}`}
                 onClick={() => setElegida(i)}
-                aria-label={`Ver foto ${i + 1} de ${fotos.length}`}
+                aria-label={p.etiqueta}
                 aria-pressed={i === elegida}
               >
-                <img src={f} alt="" loading="lazy" />
+                {p.miniatura && (
+                  <img src={p.miniatura} alt="" loading="lazy" />
+                )}
+                {/* El ▶ va sobre la miniatura del video y no sobre la foto
+                    grande: acá sí distingue una pieza de otra, que es para
+                    lo que sirve. Si YouTube no sirve la miniatura —un
+                    bloqueador, por ejemplo—, el ▶ queda igual y la tira se
+                    sigue entendiendo. */}
+                {p.tipo === "video" && (
+                  <span className="media-tira-play" aria-hidden="true">
+                    <Play size={14} fill="currentColor" />
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -70,6 +86,8 @@ const Media = ({ item, modeloId = null, titulo = "", modo = "portada" }) => {
       </div>
     );
   }
+
+  const embed = urlDeEmbed(item?.videoUrl);
 
   // Portada: la foto del producto, o la de algún modelo, o la miniatura que
   // YouTube sirve gratis (y que no gasta cuota de Firebase).

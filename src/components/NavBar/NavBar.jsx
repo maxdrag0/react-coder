@@ -38,27 +38,35 @@ function NavBar() {
 
   // Filtra mientras se escribe, sin disparar una navegación por tecla.
   const busquedaRetrasada = useDebounce(busqueda, 250);
-  const ultimaBusqueda = useRef(busquedaRetrasada);
 
   /*
-    El corte del ida y vuelta: `ultimaBusqueda` guarda el último término
-    que pasó por acá, venga de donde venga. Si la URL ya dice eso, el
-    cambio lo escribió este mismo campo y no hay nada que hacer; si dice
-    otra cosa, lo cambió alguien más y el campo se pone al día.
+    QUIÉN ESCRIBIÓ: la persona, o la URL al cambiar de pantalla.
+
+    Es un dato explícito y no algo que se deduzca comparando valores,
+    porque los valores corren a distinta velocidad y eso ya rompió una vez.
+
+    EL BUG: buscar "mini", tocar la card del producto y volver a aparecer
+    en /products, siempre. Al entrar a /product/2551 la URL ya no trae
+    ?search=, así que el campo se vaciaba; pero el valor con retraso todavía
+    decía "mini", y el efecto de abajo lo leía como "alguien acaba de
+    escribir" y navegaba al catálogo. Con el catálogo filtrado no había
+    forma de abrir una ficha, y llegar por el buscador es como se llega a un
+    producto cuando hay cien.
   */
+  const tipeado = useRef(false);
+
+  // La URL manda cuando cambia por fuera de este campo: entrar a un
+  // producto, tocar "Limpiar", abrir un link compartido.
   useEffect(() => {
-    if (enLaUrl === ultimaBusqueda.current) return;
-    ultimaBusqueda.current = enLaUrl;
+    tipeado.current = false;
     setBusqueda(enLaUrl);
   }, [enLaUrl]);
 
   useEffect(() => {
     // `navigate` cambia de identidad en cada cambio de ruta, así que este
-    // efecto se re-ejecuta al navegar. Solo tiene que actuar cuando lo que
-    // cambió es el texto buscado: si no, secuestra toda la navegación y la
-    // app queda clavada en /products.
-    if (busquedaRetrasada === ultimaBusqueda.current) return;
-    ultimaBusqueda.current = busquedaRetrasada;
+    // efecto se re-ejecuta al navegar. Sin esta guarda secuestra toda la
+    // navegación y la app queda clavada en /products.
+    if (!tipeado.current) return;
 
     const q = busquedaRetrasada.trim();
     // replace y no push: escribir no debe llenar el historial del navegador.
@@ -84,7 +92,10 @@ function NavBar() {
             placeholder="Buscar productos"
             aria-label="Buscar productos"
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(e) => {
+              tipeado.current = true;
+              setBusqueda(e.target.value);
+            }}
           />
         </form>
 

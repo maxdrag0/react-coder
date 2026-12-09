@@ -77,6 +77,14 @@ que un filtro se pueda pasar por WhatsApp. El menú PRODUCTOS apunta a
 
 Se arma en `src/pages/Products/Products.jsx`.
 
+El campo de búsqueda es el de la barra de arriba
+(`src/components/NavBar/NavBar.jsx`) y escribe `?search=` en la URL. Ojo
+con ese archivo: el campo se sincroniza en los dos sentidos —escribís y va
+a la URL; cambiás de pantalla y el campo se pone al día— y es fácil dejar
+un efecto que navegue cuando no corresponde. Ya pasó una vez: entrar a un
+producto desde una búsqueda rebotaba al catálogo, siempre. Por eso hay un
+`tipeado` explícito: solo navega si la persona escribió.
+
 ---
 
 ## 2. Precios: cómo funciona (leer antes de tocar)

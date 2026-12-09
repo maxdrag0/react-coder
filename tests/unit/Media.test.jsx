@@ -97,11 +97,73 @@ describe("Media en el detalle (modo completo)", () => {
     );
   });
 
-  it("el video gana a las fotos", () => {
+  it("LA FOTO VA PRIMERO: el video no reemplaza a la galería", () => {
+    /*
+      Antes el video ganaba y las fotos del producto no se veían NUNCA. Un
+      video de YouTube empieza en negro con un botón de play; la caja del
+      producto es lo que la persona vino a mirar, y lo primero que se abre
+      tiene que ser eso.
+    */
     const { container } = render(
       <Media item={{ fotos: [A, B], videoUrl: VIDEO }} modo="completo" />,
     );
+    expect(grande(container)).toHaveAttribute("src", A);
+    expect(iframe(container)).toBeNull();
+  });
+
+  it("el video es una pieza más del carrusel", () => {
+    const { container } = render(
+      <Media item={{ fotos: [A, B], videoUrl: VIDEO }} modo="completo" />,
+    );
+    // Dos fotos más el video.
+    expect(tiras(container)).toHaveLength(3);
+    expect(screen.getByRole("button", { name: /video/i })).toBeInTheDocument();
+  });
+
+  it("tocando su miniatura aparece el reproductor", async () => {
+    const usuario = userEvent.setup();
+    const { container } = render(
+      <Media item={{ fotos: [A, B], videoUrl: VIDEO }} modo="completo" />,
+    );
+
+    await usuario.click(screen.getByRole("button", { name: /video/i }));
+
+    expect(iframe(container)).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+    );
+    expect(grande(container)).toBeNull();
+  });
+
+  it("y se puede volver a la foto", async () => {
+    // El carrusel va para los dos lados: entrar al video no es un callejón.
+    const usuario = userEvent.setup();
+    const { container } = render(
+      <Media item={{ fotos: [A, B], videoUrl: VIDEO }} modo="completo" />,
+    );
+
+    await usuario.click(screen.getByRole("button", { name: /video/i }));
+    await usuario.click(screen.getByRole("button", { name: /foto 2 de 2/i }));
+
+    expect(grande(container)).toHaveAttribute("src", B);
+    expect(iframe(container)).toBeNull();
+  });
+
+  it("con una sola foto y un video también hay carrusel", () => {
+    // Dos piezas ya son una elección, aunque una sola foto no lo sea.
+    const { container } = render(
+      <Media item={{ fotos: [A], videoUrl: VIDEO }} modo="completo" />,
+    );
+    expect(tiras(container)).toHaveLength(2);
+  });
+
+  it("sin ninguna foto, el video es lo que se ve de entrada", () => {
+    const { container } = render(
+      <Media item={{ videoUrl: VIDEO }} modo="completo" />,
+    );
     expect(iframe(container)).toBeInTheDocument();
+    // Una sola pieza: no hay nada entre qué elegir.
+    expect(tiras(container)).toHaveLength(0);
   });
 
   it("no monta un iframe con un link que no es de YouTube", () => {

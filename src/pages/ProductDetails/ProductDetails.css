@@ -21,3 +21,12 @@
 .detalle-pagina .volver {
   margin-block: var(--e-4) var(--e-3);
 }
+
+/* El motivo del error, en chico y en monoespaciado: no es para el cliente,
+   es para poder decir qué pasó sin pedirle que abra la consola. */
+.detalle-error-motivo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--t-xs);
+  color: var(--text-tenue);
+  overflow-wrap: anywhere;
+}

@@ -36,11 +36,19 @@ describe("Media en las cards (modo portada)", () => {
     expect(tiras(container)).toHaveLength(0);
   });
 
-  it("avisa que hay video con una marca encima de la foto", () => {
+  it("NO pinta nada encima de la foto, ni siquiera el play", () => {
+    /*
+      Antes había un ▶ grande en el centro. Tapaba justo lo que se compra
+      —en pirotecnia el producto se reconoce por la caja— y además prometía
+      un reproductor que la card no tiene. Que hay video lo avisa la card
+      con un pin en una esquina, afuera del camino de la foto: eso vive en
+      Item, no acá.
+    */
     const { container } = render(
       <Media item={{ fotos: [A], videoUrl: VIDEO }} />,
     );
-    expect(container.querySelector(".media-play")).toBeInTheDocument();
+    expect(container.querySelector(".media-play")).toBeNull();
+    expect(img(container)).toHaveAttribute("src", A);
   });
 
   it("usa la foto de un modelo si el producto no tiene propia", () => {

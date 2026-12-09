@@ -136,6 +136,44 @@ describe("Item: los sellos sobre la foto", () => {
     montar({ ...COMPLETO, estado: "activo" });
     expect(screen.queryByText("Sin stock")).not.toBeInTheDocument();
   });
+
+  it("avisa que hay video con un pin, no con un play sobre la foto", () => {
+    /*
+      El ▶ centrado tapaba el producto —que es lo que se mira en la grilla—
+      y prometía un reproductor que la card no tiene. El pin dice lo mismo
+      sin pisar nada.
+    */
+    const { container } = montar({
+      ...COMPLETO,
+      videoUrl: "https://youtu.be/dQw4w9WgXcQ",
+    });
+
+    expect(screen.getByText("Video")).toBeInTheDocument();
+    expect(container.querySelector(".media-play")).toBeNull();
+  });
+
+  it("sin video no hay pin", () => {
+    montar(COMPLETO);
+    expect(screen.queryByText("Video")).not.toBeInTheDocument();
+  });
+
+  it("un link que no es de YouTube no cuenta como video", () => {
+    // El detalle no monta iframe con eso, así que prometerlo en la card
+    // sería mentir.
+    montar({ ...COMPLETO, videoUrl: "https://vimeo.com/123" });
+    expect(screen.queryByText("Video")).not.toBeInTheDocument();
+  });
+
+  it("un producto con video Y modelos muestra los dos sellos", () => {
+    // Van en la misma esquina: apilados, nunca uno encima del otro.
+    montar({
+      ...conModelos(3),
+      videoUrl: "https://youtu.be/dQw4w9WgXcQ",
+    });
+
+    expect(screen.getByText("3 modelos")).toBeInTheDocument();
+    expect(screen.getByText("Video")).toBeInTheDocument();
+  });
 });
 
 describe("Item: sin foto", () => {

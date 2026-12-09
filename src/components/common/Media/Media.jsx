@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Play } from "lucide-react";
 import MediaPlaceholder from "../MediaPlaceholder/MediaPlaceholder";
 import { urlDeEmbed, miniaturaDe } from "@/utils/videoEmbed";
 import { fotosDe, portadaDe } from "@/constants/fotos";
@@ -10,8 +9,10 @@ import "./Media.css";
  *
  * modo="portada" (las cards) NUNCA monta un iframe. Veinte reproductores de
  * YouTube en una grilla cargan megabytes de scripts de terceros y dejan la
- * página inutilizable. La card muestra una imagen con un ▶ encima; el video
- * de verdad vive en el detalle.
+ * página inutilizable. Y tampoco pinta nada encima de la foto: el ▶ centrado
+ * que había antes tapaba justo lo que se compra —en pirotecnia el producto
+ * se reconoce por la caja— y prometía un reproductor que la card no tiene.
+ * Que hay video lo avisa la card con un pin en una esquina (ver Item.jsx).
  *
  * modo="completo" (el detalle) muestra el video si hay, y si no una galería:
  * la foto grande más las miniaturas para cambiarla. Con una sola foto no hay
@@ -75,16 +76,7 @@ const Media = ({ item, modeloId = null, titulo = "", modo = "portada" }) => {
   const imagen = portadaDe(item) ?? (embed ? miniaturaDe(item.videoUrl) : null);
   if (!imagen) return <MediaPlaceholder />;
 
-  return (
-    <>
-      <img src={imagen} alt="" loading="lazy" />
-      {embed && (
-        <span className="media-play" aria-hidden="true">
-          <Play size={20} fill="currentColor" />
-        </span>
-      )}
-    </>
-  );
+  return <img src={imagen} alt="" loading="lazy" />;
 };
 
 export default Media;

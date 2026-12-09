@@ -10,14 +10,13 @@ function ProductDetail() {
   const { codigo } = useParams();
   const { itemSeleccionado, loading, error } = useProductDetails(codigo);
 
-  if (error) {
-    return (
-      <div className="error-message">
-        Error al cargar el producto: {error.message}
-      </div>
-    );
-  }
-
+  /*
+    Lo que falla se cuenta ACÁ MISMO y no mandando a otra pantalla. Antes
+    el hook navegaba a /not-found ante cualquier problema, así que un
+    producto que no abría se veía como un rebote y el motivo quedaba en la
+    consola. Lo que falla puede ser una regla de Firestore, un bloqueador
+    de publicidad o la red, y las tres se arreglan distinto.
+  */
   return (
     <div className="detalle-pagina">
       {/* Arriba de todo y siempre, incluso mientras carga: es la salida, y
@@ -32,6 +31,16 @@ function ProductDetail() {
           {/* Con movimiento reducido la animación se congela en opacidad 0,
               así que el texto es lo único que queda. */}
           <p>Cargando el producto...</p>
+        </div>
+      ) : error ? (
+        <div className="detalle-cargando" role="alert">
+          <p>No pudimos cargar este producto.</p>
+          <p className="detalle-error-motivo">
+            {codigo} · {error.code || error.message}
+          </p>
+          <Link to="/products" className="boton boton-secundario">
+            Ver el catálogo
+          </Link>
         </div>
       ) : itemSeleccionado ? (
         <ItemDetails item={itemSeleccionado} />

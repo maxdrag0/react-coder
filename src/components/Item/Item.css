@@ -118,12 +118,13 @@
 
 /* --- Sellos sobre la foto --- */
 
-/* "Sin stock" arriba a la izquierda. El producto se sigue viendo a propósito:
-   la idea es que el cliente pregunte, no que crea que no existe. */
+/* Pastillas chicas en las esquinas. Son una pastilla y nada mas: quien
+   las posiciona es el contenedor, porque algunas van solas y otras
+   apiladas. */
 .item-sello {
-  position: absolute;
-  top: var(--e-2);
-  left: var(--e-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   padding: 2px var(--e-2);
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -134,10 +135,31 @@
   backdrop-filter: blur(4px);
 }
 
-/* El de modelos va a la derecha para no pisar al de sin stock: un producto
-   puede tener los dos. */
-.item-sello-modelos {
-  left: auto;
+/* "Sin stock" arriba a la izquierda. El producto se sigue viendo a
+   proposito: la idea es que el cliente pregunte, no que crea que no
+   existe. */
+.item-sello-estado {
+  position: absolute;
+  top: var(--e-2);
+  left: var(--e-2);
+}
+
+/* Los demas van a la derecha, en columna: un producto puede tener video
+   Y modelos, y en la misma esquina uno taparia al otro. */
+.item-sellos {
+  position: absolute;
+  top: var(--e-2);
   right: var(--e-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--e-1);
+}
+
+.item-sello-modelos {
   color: var(--accion);
+}
+
+.item-sello-video svg {
+  flex: none;
 }

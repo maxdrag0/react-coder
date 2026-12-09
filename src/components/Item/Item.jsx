@@ -1,10 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
+import { Play } from "lucide-react";
 import Precio from "@/components/common/Precio/Precio";
 import ConsultarPrecio from "@/components/common/Precio/ConsultarPrecio";
 import { usePrecios } from "@/contexts/precios/usePrecios";
 import Media from "@/components/common/Media/Media";
 import { sePuedeComprar } from "@/constants/estadoProducto";
 import { modelosDe } from "@/constants/modelos";
+import { idDeYoutube } from "@/utils/videoEmbed";
 import AgregarRapido from "./AgregarRapido";
 import "./Item.css";
 
@@ -18,6 +20,12 @@ function Item({ item }) {
   const { pathname, search } = useLocation();
   const nombre = item.nombre;
   const modelos = modelosDe(item).length;
+  /*
+    Se pregunta por el id de YouTube y no por "tiene algo en videoUrl":
+    el detalle solo monta el iframe cuando el link es de YouTube, así que
+    con cualquier otro el pin prometería un video que no se va a ver.
+  */
+  const hayVideo = Boolean(idDeYoutube(item.videoUrl));
 
   return (
     <article className="item">
@@ -30,15 +38,31 @@ function Item({ item }) {
           <Media item={item} titulo={nombre} />
 
           {!sePuedeComprar(item) && (
-            <span className="item-sello">Sin stock</span>
+            <span className="item-sello item-sello-estado">Sin stock</span>
           )}
 
-          {/* Cuántas variantes trae: es la razón para entrar al producto, y
-              de otro modo no se descubre desde la grilla. */}
-          {modelos > 1 && (
-            <span className="item-sello item-sello-modelos">
-              {modelos} modelos
-            </span>
+          {/* Los de la derecha van apilados en una columna y no sueltos:
+              un producto puede tener video Y modelos, y dos sellos en la
+              misma esquina se taparían. */}
+          {(modelos > 1 || hayVideo) && (
+            <div className="item-sellos">
+              {/* Cuántas variantes trae: es la razón para entrar al
+                  producto, y de otro modo no se descubre desde la grilla. */}
+              {modelos > 1 && (
+                <span className="item-sello item-sello-modelos">
+                  {modelos} modelos
+                </span>
+              )}
+
+              {/* El pin reemplazó al ▶ centrado sobre la foto: avisa lo
+                  mismo sin tapar el producto. */}
+              {hayVideo && (
+                <span className="item-sello item-sello-video">
+                  <Play size={11} fill="currentColor" aria-hidden="true" />
+                  Video
+                </span>
+              )}
+            </div>
           )}
         </div>
 

@@ -7,28 +7,6 @@
   display: block;
 }
 
-/* Marca de "esto tiene video" sobre la portada. Centrado y discreto: compite
-   con el producto, no al revés. */
-.media-play {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-
-.media-play > * {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding-left: 3px;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--ground) 72%, transparent);
-  color: var(--text);
-  backdrop-filter: blur(4px);
-}
-
 /* --- Galería del detalle --- */
 
 /* El contenedor (.detalle-media) tiene proporcion fija y overflow hidden, asi

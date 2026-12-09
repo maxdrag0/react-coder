@@ -1,4 +1,4 @@
-import logo from "./logo-completo.png";
+import logo from "@/assets/logo-completo.png";
 import "./AuthCard.css";
 
 /*

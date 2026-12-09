@@ -4,6 +4,7 @@ import ItemListContainer from "@/components/ItemListContainer/ItemListContainer"
 import Carrusel from "@/components/Carrusel/Carrusel";
 import { useProducts } from "@/hooks/useProducts";
 import { seMuestra } from "@/constants/estadoProducto";
+import logo from "@/assets/logo-completo.png";
 import "./Home.css";
 
 const CUANTOS = 12;
@@ -32,7 +33,15 @@ function Home() {
       <Carrusel />
 
       <header className="home-hero">
-        <h1>PiroMAD</h1>
+        {/*
+          El nombre va dibujado y no escrito. SIGUE SIENDO EL h1 de la
+          página: el logo entra adentro del encabezado con su alt, así que
+          Google y los lectores de pantalla leen "PiroMAD" igual. Poner una
+          imagen suelta y borrar el h1 dejaría la portada sin título.
+        */}
+        <h1 className="home-titulo">
+          <img className="home-logo" src={logo} alt="PiroMAD" />
+        </h1>
         <p className="home-bajada">
           Tortas, cañas, baterías y todo para que la noche se vea. Catálogo
           mayorista y minorista.

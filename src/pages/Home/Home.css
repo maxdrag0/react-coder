@@ -1,47 +1,134 @@
 .home {
-  padding-block: var(--e-6) var(--e-8);
+  display: grid;
+  gap: var(--e-6);
+  padding-block: var(--e-5) var(--e-8);
+}
+
+/* ------------------------------------------------------------------ */
+/* El encabezado: dos paneles iguales                                   */
+/* ------------------------------------------------------------------ */
+
+.home-encabezado {
+  display: grid;
+  gap: var(--e-4);
 }
 
 /*
-  El encabezado de la portada: la marca a un lado y la oferta de shows al
-  otro. En celular se apilan, que es el unico orden que entra.
+  LOS DOS PANELES SON EL MISMO OBJETO. Mismo borde, mismo radio, mismo
+  relleno y la misma partición adentro: el texto arriba, las acciones
+  abajo. Antes la marca iba suelta sobre el fondo y los shows adentro de
+  una tarjeta, así que la mitad izquierda se leía como algo que no había
+  terminado de cargar.
+
+  `grid-template-rows: 1fr auto` es lo que alinea los dos botones a la
+  misma altura aunque los textos midan distinto: la fila de abajo se
+  apoya en el piso del panel, y los dos paneles miden lo mismo.
 */
-.home-encabezado {
+.home-hero,
+.home-shows {
   display: grid;
+  grid-template-rows: 1fr auto;
   gap: var(--e-5);
-  padding-block: var(--e-5) var(--e-7);
+  padding: var(--e-6);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-card);
+  background: var(--surface);
 }
 
+/*
+  El resplandor dorado bajo, el mismo de la pantalla de entrar: la única
+  marca de color que podría ser de esta tienda y de ninguna otra. Nace
+  fuera del panel para que el borde redondeado lo recorte y no se vea el
+  final del degradado.
+*/
 .home-hero {
-  display: grid;
-  gap: var(--e-4);
-  align-content: center;
-  /* SIN justify-items: start. El titulo es un fondo sin contenido, asi
-     que si la columna se encoge a su contenido el 100% del logo no tiene
-     contra que medirse y queda en cero: invisible. */
+  background:
+    radial-gradient(
+      85% 70% at 22% 112%,
+      color-mix(in srgb, var(--gold) 16%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
 }
 
-/* El titulo es el logo. Sin margen ni tamano de letra heredados: adentro
-   no hay texto, y el alto lo pone la imagen. */
+/* El de shows va dorado tenue: es la venta de mayor valor y la que no se
+   descubre sola mirando el catálogo. */
+.home-shows {
+  border-color: var(--gold-linea);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 10%, var(--surface)),
+    var(--surface)
+  );
+}
+
+.home-panel-texto {
+  display: grid;
+  gap: var(--e-3);
+  align-content: start;
+  max-width: 46ch;
+}
+
+/* El título es el logo. Sin margen ni alto de línea heredados: adentro no
+   hay texto, y el alto lo pone la imagen. */
 .home-titulo {
   margin: 0;
   line-height: 0;
 }
 
-/* Anidado para ganarle al ancho por defecto del componente sin depender
-   del orden de los imports: dos selectores de una clase empatan. */
+/*
+  Anidado para ganarle al ancho por defecto del componente sin depender
+  del orden de los imports: dos selectores de una clase empatan.
+
+  16rem y no 24: a 24 el logo pesaba más que todo el resto de la portada
+  junta y empujaba los botones abajo del borde de la pantalla.
+*/
 .home-titulo .home-logo {
-  /* Hasta 24rem y despues se frena: el logo trae el nombre adentro, y
-     estirado a todo el ancho de un monitor grande tapa la bajada, que es
-     lo que de verdad explica que vende la tienda. */
-  width: min(100%, 24rem);
+  width: min(100%, 16rem);
 }
 
 .home-bajada {
-  font-size: var(--t-md);
-  color: var(--text-suave);
   margin: 0;
+  color: var(--text-suave);
 }
+
+.home-shows h2 {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-stretch: var(--ancho-display);
+}
+
+.home-shows p {
+  margin: 0;
+  color: var(--text-suave);
+}
+
+.home-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--e-3);
+}
+
+@media (min-width: 900px) {
+  /*
+    Mitades exactas. Con una más angosta que la otra el conjunto se ve
+    desbalanceado, que es justo lo que había que arreglar.
+  */
+  .home-encabezado {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--e-5);
+  }
+
+  .home-hero,
+  .home-shows {
+    padding: var(--e-7);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* El resto de la portada                                               */
+/* ------------------------------------------------------------------ */
 
 .home-seccion {
   display: grid;
@@ -51,21 +138,19 @@
 .home-cargando {
   display: grid;
   place-items: center;
+  gap: var(--e-3);
   padding-block: var(--e-8);
+}
+
+.home-cargando p {
+  margin: 0;
+  color: var(--text-suave);
 }
 
 .home-mas {
   display: flex;
   justify-content: center;
   padding-block: var(--e-6);
-}
-
-.home-cargando {
-  gap: var(--e-3);
-}
-.home-cargando p {
-  color: var(--text-suave);
-  margin: 0;
 }
 
 /* Portada sin nada que mostrar: pasa si todo el catálogo está oculto. Un
@@ -80,121 +165,4 @@
 
 .home-vacio p {
   margin: 0;
-}
-
-/* --- Portada nueva --- */
-
-.home {
-  display: grid;
-  gap: var(--e-6);
-}
-
-.home-acciones {
-  display: flex;
-  gap: var(--e-3);
-  flex-wrap: wrap;
-  margin-top: var(--e-2);
-}
-
-/* Las tres razones para comprar acá. Van arriba de los productos porque
-   quien entra por primera vez todavía no sabe qué es esta tienda. */
-/*
-  Dos afirmaciones sobre el fondo de la página, no tarjetas.
-
-  Eran tres rectángulos idénticos —superficie, borde, radio, ícono arriba—
-  que es el kit que aparece igual en cualquier landing. Sin caja, el peso lo
-  lleva la tipografía y la sección deja de competir con el catálogo, que es lo
-  único de esta página que sí tiene que verse en tarjetas.
-
-  Una regla arriba y una línea vertical entre las dos: el trazo separa, que es
-  todo lo que hacía falta.
-*/
-.home-como {
-  display: grid;
-  gap: var(--e-5);
-  padding-top: var(--e-5);
-  border-top: 1px solid var(--linea);
-}
-
-.home-como h2 {
-  margin: 0 0 var(--e-2);
-  font-size: var(--t-base);
-  font-weight: 600;
-}
-
-.home-como p {
-  margin: 0;
-  max-width: 44ch;
-  font-size: var(--t-sm);
-  color: var(--text-suave);
-}
-
-@media (min-width: 720px) {
-  .home-como {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--e-7);
-  }
-
-  /* La línea va en el segundo y no como borde del primero: así no aparece
-     colgando cuando las dos se apilan en celular. */
-  .home-como > div + div {
-    padding-left: var(--e-7);
-    border-left: 1px solid var(--linea);
-  }
-}
-
-/* El bloque de shows es el único con fondo dorado tenue: es la venta de
-   mayor valor y la que no se descubre sola mirando el catálogo. */
-.home-shows {
-  padding: var(--e-6) var(--e-5);
-  border: 1px solid var(--gold-linea);
-  border-radius: var(--r-card);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--gold) 10%, var(--surface)),
-    var(--surface)
-  );
-}
-
-.home-shows-texto {
-  display: grid;
-  gap: var(--e-3);
-  justify-items: start;
-  max-width: 52ch;
-}
-
-.home-shows h2 {
-  margin: 0;
-  font-size: var(--t-xl);
-  font-stretch: var(--ancho-display);
-}
-
-.home-shows p {
-  margin: 0;
-  color: var(--text-suave);
-}
-
-@media (min-width: 700px) {
-  .home-ventajas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .home-shows {
-    padding: var(--e-7) var(--e-6);
-  }
-}
-
-
-/*
-  Escritorio: las dos mitades del encabezado en la misma fila.
-
-  La marca pide un poco menos de ancho que la tarjeta de shows: el logo
-  tiene aire propio adentro del PNG y estirado al mismo ancho que un
-  bloque de texto se ve desproporcionado.
-*/
-@media (min-width: 900px) {
-  .home-encabezado {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
-    gap: var(--e-6);
-    align-items: center;
-  }
 }

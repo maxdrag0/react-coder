@@ -41,22 +41,35 @@ function Home() {
 
         En celular se apilan solos, que es el único orden que entra.
       */}
+      {/*
+        LOS DOS PANELES SON EL MISMO OBJETO con distinto contenido: mismo
+        borde, mismo radio, mismo relleno, misma altura, y el botón de cada
+        uno apoyado en el mismo renglón. Esa repetición es lo que hace que
+        se lean como una pieza y no como dos cosas que quedaron al lado.
+
+        Adentro, cada panel parte el contenido en dos: lo que se lee arriba
+        y lo que se toca abajo. Esa fila de abajo es la que alinea los dos
+        botones a la misma altura aunque los textos midan distinto.
+      */}
       <div className="home-encabezado">
         <header className="home-hero">
-          {/*
-          El nombre va dibujado y no escrito. SIGUE SIENDO EL h1 de la
-          página: LogoMarca lleva "PiroMAD" en texto adentro —invisible,
-          pero ahí—, así que Google y los lectores de pantalla lo leen
-          igual. Poner una imagen suelta y borrar el h1 dejaría la portada
-          sin título.
-        */}
-          <h1 className="home-titulo">
-            <LogoMarca className="home-logo" />
-          </h1>
-          <p className="home-bajada">
-            Tortas, cañas, baterías y todo para que la noche se vea. Catálogo
-            mayorista y minorista.
-          </p>
+          <div className="home-panel-texto">
+            {/*
+              El nombre va dibujado y no escrito. SIGUE SIENDO EL h1 de la
+              página: LogoMarca lleva "PiroMAD" en texto adentro
+              —invisible, pero ahí—, así que Google y los lectores de
+              pantalla lo leen igual. Una imagen suelta sin h1 dejaría la
+              portada sin título.
+            */}
+            <h1 className="home-titulo">
+              <LogoMarca className="home-logo" />
+            </h1>
+            <p className="home-bajada">
+              Tortas, cañas, baterías y todo para que la noche se vea.
+              Catálogo mayorista y minorista.
+            </p>
+          </div>
+
           <div className="home-acciones">
             <Link to="/products" className="boton boton-primario">
               Ver el catálogo
@@ -73,13 +86,16 @@ function Home() {
           que entra por primera vez y no ve un botón de pagar.
         */}
         <section className="home-shows">
-          <div className="home-shows-texto">
+          <div className="home-panel-texto">
             <h2>¿Organizás un evento?</h2>
             <p>
               Armamos shows de fuegos artificiales para casamientos,
               cumpleaños, fiestas de pueblo y eventos de empresa. Contanos qué
               tenés en mente y lo presupuestamos.
             </p>
+          </div>
+
+          <div className="home-acciones">
             <Link to="/contact" className="boton boton-primario">
               Consultar por un show
             </Link>

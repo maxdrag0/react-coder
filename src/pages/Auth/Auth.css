@@ -6,15 +6,18 @@
   alarga un trámite de diez segundos, y en celular el botón queda tapado
   por la barra de abajo, que es lo que estaba pasando.
 
-  El alto disponible NO es 100dvh: la barra de arriba está en el flujo y
-  la de abajo es fija y tapa el final. Hay que descontar las dos. La
-  versión anterior descontaba solo la de abajo y se pasaba de largo por
-  los 56px de la de arriba, justo lo que se veía cortado.
+  El alto disponible NO es 100dvh. Hay tres cosas que descontar: la barra
+  de arriba, que está en el flujo; la de abajo, que es fija y tapa el
+  final; y el aire que `.page-container` deja arriba. Una versión anterior
+  descontaba solo la de abajo y se pasaba por los 56px de la otra, que es
+  justo lo que se veía cortado.
 */
 .auth {
   display: grid;
   place-items: center;
-  min-height: calc(100dvh - var(--alto-nav) - var(--alto-nav-abajo));
+  min-height: calc(
+    100dvh - var(--alto-nav) - var(--alto-nav-abajo) - var(--aire-pagina)
+  );
   padding: var(--e-4);
 }
 
@@ -102,12 +105,12 @@
 /*
   ESCRITORIO: dos mitades adentro del mismo panel, de la misma altura.
 
-  No hay barra de abajo acá, así que el alto disponible es la pantalla
-  menos la barra de arriba.
+  No hay barra de abajo acá, así que lo que se descuenta es la de arriba
+  y el aire de la página.
 */
 @media (min-width: 900px) {
   .auth {
-    min-height: calc(100dvh - var(--alto-nav));
+    min-height: calc(100dvh - var(--alto-nav) - var(--aire-pagina));
     padding: var(--e-5);
   }
 

@@ -88,6 +88,11 @@
      barra de seleccion del panel, que tambien estan fijos abajo. */
   /* El NavBar es sticky arriba de todo. Cualquier otra barra pegajosa
      tiene que arrancar debajo, o se superponen. */
+  /* El aire que separa el contenido de la barra de arriba. Con nombre
+     porque hay pantallas que miden el alto disponible y tienen que
+     poder descontarlo: ver .auth. */
+  --aire-pagina: 10px;
+
   --alto-nav: 3.5rem;
   --alto-nav-abajo: 4.25rem;
   --medida: 72ch;

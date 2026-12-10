@@ -1,0 +1,19 @@
+/*
+  La proporción va en el CSS porque el elemento no tiene contenido que le
+  dé alto: sin aspect-ratio mide cero y no se ve nada. 560x469 es el
+  tamaño del archivo.
+
+  Quien lo usa decide el ancho.
+*/
+.logo-marca {
+  display: block;
+  width: 100%;
+  aspect-ratio: 560 / 469;
+  background: url("../../../assets/logo-completo.png") center / contain
+    no-repeat;
+}
+
+/* En claro, "Piro" deja de ser blanco. Solo se baja la que se aplica. */
+[data-theme="light"] .logo-marca {
+  background-image: url("../../../assets/logo-completo-claro.png");
+}

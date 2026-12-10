@@ -16,12 +16,10 @@
 }
 
 .home-logo {
-  display: block;
   /* Hasta 24rem y despues se frena: el logo trae el nombre adentro, y
      estirado a todo el ancho de un monitor grande tapa la bajada, que es
      lo que de verdad explica que vende la tienda. */
   width: min(100%, 24rem);
-  height: auto;
 }
 
 .home-bajada {

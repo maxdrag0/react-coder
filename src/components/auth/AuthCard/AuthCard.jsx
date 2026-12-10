@@ -1,4 +1,4 @@
-import logo from "@/assets/logo-completo.png";
+import LogoMarca from "@/components/common/LogoMarca/LogoMarca";
 import "./AuthCard.css";
 
 /*
@@ -26,7 +26,7 @@ const AuthCard = ({ titulo, subtitulo, children }) => (
       {/* aria-hidden: el nombre de la marca ya está en el título de la
           página y en la barra. Repetirlo es ruido para quien escucha. */}
       <aside className="auth-marca" aria-hidden="true">
-        <img className="auth-marca-logo" src={logo} alt="" />
+        <LogoMarca className="auth-marca-logo" />
       </aside>
 
       <div className="auth-card">

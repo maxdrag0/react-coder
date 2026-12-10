@@ -15,9 +15,18 @@
 }
 
 @media (min-width: 900px) {
+  /*
+    Flex y no `grid` con `place-content: center`. Con eso el ancho de la
+    columna lo decidía el contenido, y el logo NO TIENE contenido —es una
+    imagen de fondo—, así que su `width: 82%` se medía contra una caja
+    indefinida, daba cero, y la marca no se dibujaba en ninguno de los dos
+    temas. Con flex el contenedor mide lo que mide el panel y el
+    porcentaje tiene contra qué resolverse.
+  */
   .auth-marca {
-    display: grid;
-    place-content: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: var(--e-6);
 
     /*
@@ -43,8 +52,12 @@
     Ancho en % y no en rem: el logo ya trae el nombre adentro, así que es
     LA marca de esta mitad y tiene que crecer con ella. Con una medida
     fija quedaba perdido en un monitor grande.
+
+    Se escribe anidado para ganarle al ancho por defecto del componente
+    sin depender del orden en que se importen las hojas: dos selectores
+    de una clase empatan, y ahí gana el último que entró.
   */
-  .auth-marca-logo {
+  .auth-marca .auth-marca-logo {
     width: min(82%, 20rem);
   }
 }

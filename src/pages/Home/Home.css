@@ -2,10 +2,23 @@
   padding-block: var(--e-6) var(--e-8);
 }
 
+/*
+  El encabezado de la portada: la marca a un lado y la oferta de shows al
+  otro. En celular se apilan, que es el unico orden que entra.
+*/
+.home-encabezado {
+  display: grid;
+  gap: var(--e-5);
+  padding-block: var(--e-5) var(--e-7);
+}
+
 .home-hero {
   display: grid;
   gap: var(--e-4);
-  padding-block: var(--e-5) var(--e-7);
+  align-content: center;
+  /* SIN justify-items: start. El titulo es un fondo sin contenido, asi
+     que si la columna se encoge a su contenido el 100% del logo no tiene
+     contra que medirse y queda en cero: invisible. */
 }
 
 /* El titulo es el logo. Sin margen ni tamano de letra heredados: adentro
@@ -15,7 +28,9 @@
   line-height: 0;
 }
 
-.home-logo {
+/* Anidado para ganarle al ancho por defecto del componente sin depender
+   del orden de los imports: dos selectores de una clase empatan. */
+.home-titulo .home-logo {
   /* Hasta 24rem y despues se frena: el logo trae el nombre adentro, y
      estirado a todo el ancho de un monitor grande tapa la bajada, que es
      lo que de verdad explica que vende la tienda. */
@@ -165,5 +180,21 @@
   }
   .home-shows {
     padding: var(--e-7) var(--e-6);
+  }
+}
+
+
+/*
+  Escritorio: las dos mitades del encabezado en la misma fila.
+
+  La marca pide un poco menos de ancho que la tarjeta de shows: el logo
+  tiene aire propio adentro del PNG y estirado al mismo ancho que un
+  bloque de texto se ve desproporcionado.
+*/
+@media (min-width: 900px) {
+  .home-encabezado {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    gap: var(--e-6);
+    align-items: center;
   }
 }

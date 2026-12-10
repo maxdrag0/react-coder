@@ -104,3 +104,21 @@ describe("Home: destacados", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Home: el título de la portada", () => {
+  it("sigue habiendo un h1 que dice PiroMAD", () => {
+    /*
+      El nombre pasó de texto a dibujo: lo que se ve es el logo. Pero el
+      h1 es el título de la página —lo que lee Google y lo que anuncia un
+      lector de pantalla al entrar—, así que el nombre tiene que seguir
+      estando EN TEXTO adentro, aunque no se vea.
+
+      Es fácil de romper sin darse cuenta: basta con cambiar el logo por
+      una imagen suelta.
+    */
+    montar([producto(1)]);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "PiroMAD" }),
+    ).toBeInTheDocument();
+  });
+});

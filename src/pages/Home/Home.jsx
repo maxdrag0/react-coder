@@ -32,56 +32,60 @@ function Home() {
     <div className="home contenedor">
       <Carrusel />
 
-      <header className="home-hero">
-        {/*
+      {/*
+        El hero y la oferta de shows van en la MISMA fila en escritorio.
+        Sueltos uno abajo del otro, el hero ocupaba una pantalla entera
+        con el logo, dos renglones y dos botones, y dejaba la mitad
+        derecha vacía: una portada que arranca con un vacío parece una
+        página que no terminó de cargar.
+
+        En celular se apilan solos, que es el único orden que entra.
+      */}
+      <div className="home-encabezado">
+        <header className="home-hero">
+          {/*
           El nombre va dibujado y no escrito. SIGUE SIENDO EL h1 de la
           página: LogoMarca lleva "PiroMAD" en texto adentro —invisible,
           pero ahí—, así que Google y los lectores de pantalla lo leen
           igual. Poner una imagen suelta y borrar el h1 dejaría la portada
           sin título.
         */}
-        <h1 className="home-titulo">
-          <LogoMarca className="home-logo" />
-        </h1>
-        <p className="home-bajada">
-          Tortas, cañas, baterías y todo para que la noche se vea. Catálogo
-          mayorista y minorista.
-        </p>
-        <div className="home-acciones">
-          <Link to="/products" className="boton boton-primario">
-            Ver el catálogo
-          </Link>
-          <Link to="/contact" className="boton boton-secundario">
-            Pedir asesoramiento
-          </Link>
-        </div>
-      </header>
-
-      {/*
-        Dos afirmaciones, no tres tarjetas. Eran tres rectángulos idénticos con
-        ícono arriba, título en negrita y texto gris: el kit que aparece igual
-        en cualquier landing y que no dice nada de esta tienda.
-
-        "Shows a medida" se fue de acá: tiene su propia sección abajo y decir
-        la misma oferta dos veces, una en chiquito, la debilita.
-
-        Lo que queda responde las dos preguntas que tiene alguien que entra por
-        primera vez y no ve un botón de pagar.
-      */}
-
-      <section className="home-shows">
-        <div className="home-shows-texto">
-          <h2>¿Organizás un evento?</h2>
-          <p>
-            Armamos shows de fuegos artificiales para casamientos, cumpleaños,
-            fiestas de pueblo y eventos de empresa. Contanos qué tenés en mente
-            y lo presupuestamos.
+          <h1 className="home-titulo">
+            <LogoMarca className="home-logo" />
+          </h1>
+          <p className="home-bajada">
+            Tortas, cañas, baterías y todo para que la noche se vea. Catálogo
+            mayorista y minorista.
           </p>
-          <Link to="/contact" className="boton boton-primario">
-            Consultar por un show
-          </Link>
-        </div>
-      </section>
+          <div className="home-acciones">
+            <Link to="/products" className="boton boton-primario">
+              Ver el catálogo
+            </Link>
+            <Link to="/contact" className="boton boton-secundario">
+              Pedir asesoramiento
+            </Link>
+          </div>
+        </header>
+
+        {/*
+          La otra mitad de lo que vende esta tienda: no solo cajas sueltas,
+          también el show armado. Es lo que responde la pregunta de alguien
+          que entra por primera vez y no ve un botón de pagar.
+        */}
+        <section className="home-shows">
+          <div className="home-shows-texto">
+            <h2>¿Organizás un evento?</h2>
+            <p>
+              Armamos shows de fuegos artificiales para casamientos,
+              cumpleaños, fiestas de pueblo y eventos de empresa. Contanos qué
+              tenés en mente y lo presupuestamos.
+            </p>
+            <Link to="/contact" className="boton boton-primario">
+              Consultar por un show
+            </Link>
+          </div>
+        </section>
+      </div>
 
       <section className="home-seccion">
         <h2>Más vendidos</h2>

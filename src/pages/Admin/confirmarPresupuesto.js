@@ -1,5 +1,9 @@
 import { CONFIRMADO } from "@/constants/estadoPedido";
-import { descuentoValido, aplicarDescuento } from "@/constants/descuento";
+import {
+  descuentoValido,
+  topeValido,
+  aplicarDescuento,
+} from "@/constants/descuento";
 import { precioCotizado } from "./presupuesto";
 import { nombreDeItem } from "@/constants/renglon";
 
@@ -45,6 +49,7 @@ export const loQueFaltaCotizar = (items = [], productos = []) =>
  * @param {Array} productos el catálogo publicado, para cotizar lo que no
  *   tenga precio escrito
  * @param {number} descuento el porcentaje acordado, o 0
+ * @param {number} [tope] el maximo a ceder en pesos; vacio es sin limite
  * @param {Date} cuando
  * @throws si falta cotizar algún renglón, o si no hay renglones
  */
@@ -52,6 +57,7 @@ export const confirmarPresupuesto = (
   items = [],
   productos = [],
   descuento = 0,
+  tope = 0,
   cuando = new Date(),
 ) => {
   if (items.length === 0) {
@@ -88,8 +94,11 @@ export const confirmarPresupuesto = (
       pregunte "cuánto sale uno" no habría qué contestarle—, así que queda
       guardado aparte.
     */
-    total: aplicarDescuento(bruto, pct) ?? bruto,
+    total: aplicarDescuento(bruto, pct, tope) ?? bruto,
     descuento: pct,
+    // El tope queda guardado para que reabrir el pedido muestre la misma
+    // cuenta: sin el, el porcentaje solo daria un total distinto.
+    topeDescuento: topeValido(tope),
     presupuesto: false,
     // El estado que existe justamente para esto, entre contactado y pagado.
     estado: CONFIRMADO,

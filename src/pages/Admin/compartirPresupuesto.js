@@ -1,6 +1,7 @@
 import { formatearTotal } from "@/utils/formatearPrecio";
 import { linkDeWhatsapp } from "@/utils/mensajeWhatsapp";
 import { nombreDePresupuesto } from "./exportarPresupuesto";
+import { etiquetaDeDescuento } from "./lineasPresupuesto";
 
 /*
   MANDAR EL PRESUPUESTO POR WHATSAPP.
@@ -47,7 +48,7 @@ export const mensajeDePresupuesto = (pedido, resumen) => {
   if (resumen?.hayDescuento) {
     partes.push(
       `Subtotal: ${formatearTotal(resumen.bruto)}`,
-      `Descuento ${resumen.descuento}%: -${formatearTotal(resumen.cedido)}`,
+      `${etiquetaDeDescuento(resumen)}: -${formatearTotal(resumen.cedido)}`,
     );
   }
 

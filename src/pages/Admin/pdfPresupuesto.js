@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { formatearTotal } from "@/utils/formatearPrecio";
+import { etiquetaDeDescuento } from "./lineasPresupuesto";
 
 /*
   El presupuesto como PDF, para mandarlo por WhatsApp.
@@ -130,7 +131,7 @@ export const pdfDePresupuesto = (pedido, resumen) => {
     doc.text(formatearTotal(resumen.bruto), DERECHA, y, { align: "right" });
 
     y += 6;
-    doc.text(`Descuento ${resumen.descuento}%`, COL_PRECIO, y);
+    doc.text(etiquetaDeDescuento(resumen), COL_PRECIO, y);
     doc.text(`-${formatearTotal(resumen.cedido)}`, DERECHA, y, {
       align: "right",
     });

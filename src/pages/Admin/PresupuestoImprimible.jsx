@@ -1,6 +1,9 @@
 import { formatearPrecio } from "@/utils/formatearPrecio";
 import { hayDescuento } from "@/constants/descuento";
-import { lineasDePresupuesto } from "./lineasPresupuesto";
+import {
+  lineasDePresupuesto,
+  etiquetaDeDescuento,
+} from "./lineasPresupuesto";
 import "./PresupuestoImprimible.css";
 
 /*
@@ -29,14 +32,19 @@ const fechaDe = (iso) => {
     : d.toLocaleDateString("es-AR");
 };
 
-const PresupuestoImprimible = ({ pedido, items = [], descuento = 0 }) => {
+const PresupuestoImprimible = ({
+  pedido,
+  items = [],
+  descuento = 0,
+  tope = 0,
+}) => {
   /*
     Los renglones y los totales salen del mismo módulo que usan el Excel y
     el PDF: los tres documentos tienen que decir exactamente lo mismo, y
     con la cuenta repetida alcanzaba con tocar uno para que el cliente
     recibiera dos totales distintos del mismo pedido.
   */
-  const resumen = lineasDePresupuesto(items, descuento);
+  const resumen = lineasDePresupuesto(items, descuento, tope);
   const { lineas, bruto, total, faltaCotizar } = resumen;
   const pct = resumen.descuento;
 
@@ -100,7 +108,7 @@ const PresupuestoImprimible = ({ pedido, items = [], descuento = 0 }) => {
                 <td>{formatearPrecio(bruto)}</td>
               </tr>
               <tr>
-                <th colSpan={3}>Descuento {pct}%</th>
+                <th colSpan={3}>{etiquetaDeDescuento(resumen)}</th>
                 <td>-{formatearPrecio(bruto - total)}</td>
               </tr>
             </>

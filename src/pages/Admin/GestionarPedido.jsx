@@ -23,6 +23,7 @@ import { esPresupuesto } from "./presupuesto";
 import { confirmarPresupuesto } from "./confirmarPresupuesto";
 import {
   descuentoValido,
+  topeValido,
   hayDescuento,
   aplicarDescuento,
 } from "@/constants/descuento";
@@ -83,6 +84,13 @@ const GestionarPedido = () => {
     es un acuerdo con una persona, no un precio nuevo para todos.
   */
   const [descuento, setDescuento] = useState("");
+  /*
+    El tope: cuanto se puede ceder como maximo, en pesos. Vacio es sin
+    limite, que es el descuento de siempre. Existe por la promo de
+    primera compra —10% hasta $20.000—: sin tope, un pedido grande se
+    lleva mucho mas de lo prometido.
+  */
+  const [tope, setTope] = useState("");
   const [nota, setNota] = useState("");
   const [estado, setEstado] = useState("nuevo");
   const [guardando, setGuardando] = useState(false);
@@ -109,6 +117,7 @@ const GestionarPedido = () => {
         setCostos(costosActuales ?? new Map());
         setItems(compra?.items ?? []);
         setDescuento(String(descuentoValido(compra?.descuento) || ""));
+        setTope(String(topeValido(compra?.topeDescuento) || ""));
         setNota(compra?.nota ?? "");
         setEstado(estadoDePedido(compra ?? {}));
       })
@@ -121,8 +130,8 @@ const GestionarPedido = () => {
   }, [id]);
 
   const cuenta = useMemo(
-    () => cuentaDe({ items, descuento }, productos, costos),
-    [items, descuento, productos, costos],
+    () => cuentaDe({ items, descuento, topeDescuento: tope }, productos, costos),
+    [items, descuento, tope, productos, costos],
   );
 
   /*
@@ -134,7 +143,8 @@ const GestionarPedido = () => {
   const hayCambios =
     pedido !== null &&
     (JSON.stringify(items) !== JSON.stringify(pedido.items) ||
-      descuentoValido(descuento) !== descuentoValido(pedido.descuento));
+      descuentoValido(descuento) !== descuentoValido(pedido.descuento) ||
+      topeValido(tope) !== topeValido(pedido.topeDescuento));
 
   const productoPorCodigo = (codigo) =>
     productos.find((p) => p.codigo === codigo);
@@ -161,6 +171,7 @@ const GestionarPedido = () => {
   const guardarRenglones = async () => {
     setGuardando(true);
     const pct = descuentoValido(descuento);
+    const limite = topeValido(tope);
     await guardarCampos({
       items,
       /*
@@ -168,15 +179,21 @@ const GestionarPedido = () => {
         descuento puesto: es el número que se lee en la tabla y en el
         Excel.
       */
-      total: aplicarDescuento(totalDe(items), pct) ?? totalDe(items),
+      total: aplicarDescuento(totalDe(items), pct, limite) ?? totalDe(items),
       descuento: pct,
+      topeDescuento: limite,
       /*
         Queda escrito que el pedido se tocó a mano: el total ya no es el que
         armó el cliente, y eso tiene que poder verse después.
       */
       editado: true,
     });
-    setPedido((actual) => ({ ...actual, items, descuento: pct }));
+    setPedido((actual) => ({
+      ...actual,
+      items,
+      descuento: pct,
+      topeDescuento: limite,
+    }));
     setGuardando(false);
   };
 
@@ -195,6 +212,7 @@ const GestionarPedido = () => {
         items,
         productos,
         descuentoValido(descuento),
+        topeValido(tope),
       );
       setGuardando(true);
       await actualizarCompra(id, campos);
@@ -220,7 +238,11 @@ const GestionarPedido = () => {
     setCompartiendo(true);
     try {
       const { compartirPresupuesto } = await import("./compartirPresupuesto");
-      const resumen = lineasDePresupuesto(items, descuentoValido(descuento));
+      const resumen = lineasDePresupuesto(
+        items,
+        descuentoValido(descuento),
+        topeValido(tope),
+      );
       const como = await compartirPresupuesto({ ...pedido, items }, resumen);
 
       // En la computadora el archivo se baja y hay que arrastrarlo al
@@ -401,22 +423,46 @@ const GestionarPedido = () => {
         diferencia. Ceder un 20% puede dejarla en nada.
       */}
       <div className="gestion-descuento">
-        <label htmlFor="gestion-descuento">Descuento</label>
-        <div className="gestion-descuento-campo">
-          <input
-            id="gestion-descuento"
-            type="number"
-            min="0"
-            max="100"
-            step="1"
-            value={descuento}
-            onChange={(e) => setDescuento(e.target.value)}
-            placeholder="0"
-          />
-          <span aria-hidden="true">%</span>
+        <div className="gestion-descuento-campos">
+          <div>
+            <label htmlFor="gestion-descuento">Descuento</label>
+            <div className="gestion-descuento-campo">
+              <input
+                id="gestion-descuento"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value={descuento}
+                onChange={(e) => setDescuento(e.target.value)}
+                placeholder="0"
+              />
+              <span aria-hidden="true">%</span>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="gestion-tope">Hasta</label>
+            <div className="gestion-descuento-campo">
+              <span aria-hidden="true">$</span>
+              <input
+                id="gestion-tope"
+                type="number"
+                min="0"
+                step="1000"
+                value={tope}
+                onChange={(e) => setTope(e.target.value)}
+                placeholder="sin tope"
+              />
+            </div>
+          </div>
         </div>
+
         <small className="campo-ayuda">
-          Sobre el total. Si lo dejás vacío, el presupuesto no lo menciona.
+          Sobre el total. <strong>Hasta</strong> es lo máximo que se cede: con
+          10% y $20.000, un pedido de $500.000 cede $20.000 y no $50.000.
+          Vacío es sin límite. Si no ponés descuento, el presupuesto no lo
+          menciona.
         </small>
       </div>
 
@@ -582,6 +628,7 @@ const GestionarPedido = () => {
         pedido={pedido}
         items={items}
         descuento={descuentoValido(descuento)}
+        tope={topeValido(tope)}
       />
     </div>
   );

@@ -1,5 +1,9 @@
 import { precioDe } from "@/constants/unidades";
-import { descuentoValido, aplicarDescuento } from "@/constants/descuento";
+import {
+  descuentoValido,
+  topeValido,
+  aplicarDescuento,
+} from "@/constants/descuento";
 
 /*
   La cuenta de un pedido: qué costó contra qué se cobra, y la diferencia.
@@ -85,8 +89,9 @@ export const cuentaDe = (pedido, publicados, costos) => {
     prometerlo.
   */
   const descuento = descuentoValido(pedido?.descuento);
+  const tope = topeValido(pedido?.topeDescuento);
   const paginaSinDescuento = pagina;
-  const paginaFinal = aplicarDescuento(pagina, descuento) ?? pagina;
+  const paginaFinal = aplicarDescuento(pagina, descuento, tope) ?? pagina;
 
   // No se recorta a cero: una venta a pérdida tiene que verse como lo que es.
   const diferencia = paginaFinal - costo;
@@ -96,6 +101,7 @@ export const cuentaDe = (pedido, publicados, costos) => {
     pagina: paginaFinal,
     paginaSinDescuento,
     descuento,
+    tope,
     diferencia,
     // Sin costo no hay porcentaje: dividir por cero da infinito, y "infinito
     // por ciento de ganancia" no es un dato.

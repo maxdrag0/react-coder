@@ -33,74 +33,50 @@ function Home() {
       <Carrusel />
 
       {/*
-        El hero y la oferta de shows van en la MISMA fila en escritorio.
-        Sueltos uno abajo del otro, el hero ocupaba una pantalla entera
-        con el logo, dos renglones y dos botones, y dejaba la mitad
+        EL BANNER: la marca de un lado; del otro, lo que se toca.
+
+        En escritorio van en la misma fila. Antes el encabezado ocupaba
+        una pantalla entera con el logo y dos botones, y dejaba la mitad
         derecha vacía: una portada que arranca con un vacío parece una
         página que no terminó de cargar.
 
         En celular se apilan solos, que es el único orden que entra.
       */}
-      {/*
-        LOS DOS PANELES SON EL MISMO OBJETO con distinto contenido: mismo
-        borde, mismo radio, mismo relleno, misma altura, y el botón de cada
-        uno apoyado en el mismo renglón. Esa repetición es lo que hace que
-        se lean como una pieza y no como dos cosas que quedaron al lado.
-
-        Adentro, cada panel parte el contenido en dos: lo que se lee arriba
-        y lo que se toca abajo. Esa fila de abajo es la que alinea los dos
-        botones a la misma altura aunque los textos midan distinto.
-      */}
       <div className="home-encabezado">
-        <header className="home-hero">
-          <div className="home-panel-texto">
-            {/*
-              El nombre va dibujado y no escrito. SIGUE SIENDO EL h1 de la
-              página: LogoMarca lleva "PiroMAD" en texto adentro
-              —invisible, pero ahí—, así que Google y los lectores de
-              pantalla lo leen igual. Una imagen suelta sin h1 dejaría la
-              portada sin título.
-            */}
-            <h1 className="home-titulo">
-              <LogoMarca className="home-logo" />
-            </h1>
-            <p className="home-bajada">
-              Tortas, cañas, baterías y todo para que la noche se vea.
-              Catálogo mayorista y minorista.
-            </p>
-          </div>
-
-          <div className="home-acciones">
-            <Link to="/products" className="boton boton-primario">
-              Ver el catálogo
-            </Link>
-            <Link to="/contact" className="boton boton-secundario">
-              Pedir asesoramiento
-            </Link>
-          </div>
-        </header>
-
         {/*
-          La otra mitad de lo que vende esta tienda: no solo cajas sueltas,
-          también el show armado. Es lo que responde la pregunta de alguien
-          que entra por primera vez y no ve un botón de pagar.
+          El nombre va dibujado y no escrito. SIGUE SIENDO EL h1 de la
+          página: LogoMarca lleva "PiroMAD" en texto adentro —invisible,
+          pero ahí—, así que Google y los lectores de pantalla lo leen
+          igual. Una imagen suelta sin h1 dejaría la portada sin título.
         */}
-        <section className="home-shows">
-          <div className="home-panel-texto">
+        <h1 className="home-titulo">
+          <LogoMarca className="home-logo" />
+        </h1>
+
+        <div className="home-lado">
+          {/*
+            La otra mitad de lo que vende esta tienda: no solo cajas
+            sueltas, también el show armado. Es lo que responde la
+            pregunta de alguien que entra por primera vez y no ve un botón
+            de pagar.
+          */}
+          <section className="home-shows">
             <h2>¿Organizás un evento?</h2>
             <p>
-              Armamos shows de fuegos artificiales para casamientos,
-              cumpleaños, fiestas de pueblo y eventos de empresa. Contanos qué
-              tenés en mente y lo presupuestamos.
+              Armamos shows de fuegos artificiales para casamientos, cumpleaños,
+              fiestas de pueblo y eventos de empresa. Contanos qué tenés en
+              mente y lo presupuestamos.
             </p>
-          </div>
-
-          <div className="home-acciones">
-            <Link to="/contact" className="boton boton-primario">
-              Consultar por un show
-            </Link>
-          </div>
-        </section>
+            <div className="home-acciones">
+              <Link to="/contact" className="boton boton-primario">
+                Consultar por un show
+              </Link>
+              <Link to="/contact" className="boton boton-secundario">
+                Pedir asesoramiento
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
 
       <section className="home-seccion">

@@ -218,7 +218,17 @@
 }
 
 .gestion-descuento label {
+  display: block;
+  margin-bottom: var(--e-1);
   font-weight: 600;
+}
+
+/* El porcentaje y su tope, uno al lado del otro: son una sola decision
+   —cuanto cedo— y separarlos haria pensar que el tope es otra cosa. */
+.gestion-descuento-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-4);
 }
 
 .gestion-descuento-campo {
@@ -227,7 +237,7 @@
   gap: var(--e-2);
 }
 
-/* Ancho fijo: son dos digitos y un signo, no un campo de texto. */
+/* Ancho fijo: son pocos digitos y un signo, no un campo de texto. */
 .gestion-descuento-campo input {
   width: 5.5rem;
   padding: var(--e-2) var(--e-3);
@@ -237,6 +247,11 @@
   background: var(--surface-alto);
   border: 1px solid var(--linea);
   border-radius: var(--r-control);
+}
+
+/* El tope son pesos: entran cinco o seis digitos. */
+#gestion-tope {
+  width: 8rem;
 }
 
 /* Lo que valia antes de descontar. Tachado y chico: es contexto, no el dato. */

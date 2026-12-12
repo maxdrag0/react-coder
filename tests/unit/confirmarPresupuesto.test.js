@@ -130,9 +130,12 @@ describe("confirmarPresupuesto", () => {
   });
 
   it("guarda cuándo se confirmó", () => {
+    // El tope del descuento entró como cuarto parámetro: la fecha pasó a
+    // ser el quinto.
     const cuando = new Date("2026-12-02T18:00:00.000Z");
-    expect(confirmarPresupuesto([renglon()], CATALOGO, 0, cuando).confirmadoEn)
-      .toBe("2026-12-02T18:00:00.000Z");
+    expect(
+      confirmarPresupuesto([renglon()], CATALOGO, 0, 0, cuando).confirmadoEn,
+    ).toBe("2026-12-02T18:00:00.000Z");
   });
 
   it("guarda el descuento acordado", () => {

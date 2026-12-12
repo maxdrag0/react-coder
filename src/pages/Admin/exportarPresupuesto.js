@@ -1,4 +1,7 @@
-import { lineasDePresupuesto } from "./lineasPresupuesto";
+import {
+  lineasDePresupuesto,
+  etiquetaDeDescuento,
+} from "./lineasPresupuesto";
 
 /*
   El presupuesto para mandarle al cliente.
@@ -88,7 +91,7 @@ export const aCsvPresupuesto = (pedido, items = []) => {
       fila(["Subtotal", "", "", resumen.bruto]),
       // El monto cedido y no solo el porcentaje: es el número que la
       // persona quiere ver.
-      fila([`Descuento ${resumen.descuento}%`, "", "", -resumen.cedido]),
+      fila([etiquetaDeDescuento(resumen), "", "", -resumen.cedido]),
       fila(["TOTAL", "", "", resumen.total]),
     );
   } else {

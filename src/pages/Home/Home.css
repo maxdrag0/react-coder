@@ -5,68 +5,26 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* El encabezado: dos paneles iguales                                   */
+/* El encabezado                                                        */
 /* ------------------------------------------------------------------ */
 
+/*
+  EL BANNER: la marca de un lado; del otro, lo que se toca.
+
+  Sin tarjeta alrededor de la marca. La marca ES el encabezado de la
+  pagina; encerrarla en un recuadro la baja al nivel de un bloque mas.
+*/
 .home-encabezado {
   display: grid;
-  gap: var(--e-4);
-}
-
-/*
-  LOS DOS PANELES SON EL MISMO OBJETO. Mismo borde, mismo radio, mismo
-  relleno y la misma partición adentro: el texto arriba, las acciones
-  abajo. Antes la marca iba suelta sobre el fondo y los shows adentro de
-  una tarjeta, así que la mitad izquierda se leía como algo que no había
-  terminado de cargar.
-
-  `grid-template-rows: 1fr auto` es lo que alinea los dos botones a la
-  misma altura aunque los textos midan distinto: la fila de abajo se
-  apoya en el piso del panel, y los dos paneles miden lo mismo.
-*/
-.home-hero,
-.home-shows {
-  display: grid;
-  grid-template-rows: 1fr auto;
   gap: var(--e-5);
-  padding: var(--e-6);
-  border: 1px solid var(--linea);
-  border-radius: var(--r-card);
-  background: var(--surface);
+  align-items: center;
 }
 
-/*
-  El resplandor dorado bajo, el mismo de la pantalla de entrar: la única
-  marca de color que podría ser de esta tienda y de ninguna otra. Nace
-  fuera del panel para que el borde redondeado lo recorte y no se vea el
-  final del degradado.
-*/
-.home-hero {
-  background:
-    radial-gradient(
-      85% 70% at 22% 112%,
-      color-mix(in srgb, var(--gold) 16%, transparent),
-      transparent 70%
-    ),
-    var(--surface);
-}
-
-/* El de shows va dorado tenue: es la venta de mayor valor y la que no se
-   descubre sola mirando el catálogo. */
-.home-shows {
-  border-color: var(--gold-linea);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--gold) 10%, var(--surface)),
-    var(--surface)
-  );
-}
-
-.home-panel-texto {
+/* La columna de la derecha: los botones arriba, la oferta de shows
+   debajo. Son dos cosas distintas que se tocan, y van juntas. */
+.home-lado {
   display: grid;
-  gap: var(--e-3);
-  align-content: start;
-  max-width: 46ch;
+  gap: var(--e-5);
 }
 
 /* El título es el logo. Sin margen ni alto de línea heredados: adentro no
@@ -74,22 +32,40 @@
 .home-titulo {
   margin: 0;
   line-height: 0;
+  display: flex;
+  justify-content: center;
 }
 
 /*
   Anidado para ganarle al ancho por defecto del componente sin depender
   del orden de los imports: dos selectores de una clase empatan.
-
-  16rem y no 24: a 24 el logo pesaba más que todo el resto de la portada
-  junta y empujaba los botones abajo del borde de la pantalla.
 */
 .home-titulo .home-logo {
-  width: min(100%, 16rem);
+  width: min(100%, 20rem);
 }
 
-.home-bajada {
-  margin: 0;
-  color: var(--text-suave);
+.home-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+/*
+  Es el único bloque con fondo dorado tenue: es la venta de mayor valor y
+  la que no se descubre sola mirando el catálogo.
+*/
+.home-shows {
+  display: grid;
+  gap: var(--e-4);
+  justify-items: start;
+  padding: var(--e-6);
+  border: 1px solid var(--gold-linea);
+  border-radius: var(--r-card);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 10%, var(--surface)),
+    var(--surface)
+  );
 }
 
 .home-shows h2 {
@@ -100,27 +76,16 @@
 
 .home-shows p {
   margin: 0;
+  max-width: 62ch;
   color: var(--text-suave);
 }
 
-.home-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--e-3);
-}
-
 @media (min-width: 900px) {
-  /*
-    Mitades exactas. Con una más angosta que la otra el conjunto se ve
-    desbalanceado, que es justo lo que había que arreglar.
-  */
   .home-encabezado {
     grid-template-columns: 1fr 1fr;
-    gap: var(--e-5);
+    gap: var(--e-7);
   }
 
-  .home-hero,
   .home-shows {
     padding: var(--e-7);
   }

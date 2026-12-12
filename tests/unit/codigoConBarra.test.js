@@ -39,6 +39,7 @@ const getAll = vi.fn();
 const set = vi.fn();
 const getPerfil = vi.fn();
 const getConfig = vi.fn();
+const getCompra = vi.fn();
 const docDeColeccion = vi.fn();
 
 vi.mock("firebase-admin/firestore", () => ({
@@ -68,8 +69,13 @@ vi.mock("../../api/_lib/firebaseAdmin.js", () => ({
         return {
           id,
           set: (...a) => set(...a),
-          get: (...a) =>
-            nombre === "config" ? getConfig(...a) : getPerfil(...a),
+          get: (...a) => {
+            // `compras` se lee para saber si el pedido ya existía: un
+            // reintento no puede sumarle otra compra al cliente.
+            if (nombre === "config") return getConfig(...a);
+            if (nombre === "compras") return getCompra(...a);
+            return getPerfil(...a);
+          },
         };
       },
     }),
@@ -132,6 +138,7 @@ beforeEach(() => {
     }),
   });
   getConfig.mockReset().mockResolvedValue({ exists: false });
+  getCompra.mockReset().mockResolvedValue({ exists: false, data: () => ({}) });
   docDeColeccion.mockReset();
 });
 
@@ -167,7 +174,10 @@ describe("un carrito con el código viejo, con barra", () => {
     // puede volver a leer.
     const res = respuesta();
     await handler(pedidoCon("2302/MI"), res);
-    expect(set.mock.calls.at(-1)[0].items[0].codigo).toBe("2302-MI");
+    // Se busca por forma y no por posición: después del pedido se escribe
+    // el contador de compras del cliente, así que la última ya no es esta.
+    const guardado = set.mock.calls.map(([datos]) => datos).find((d) => d?.items);
+    expect(guardado.items[0].codigo).toBe("2302-MI");
   });
 
   it("cotiza igual que con el código nuevo", async () => {

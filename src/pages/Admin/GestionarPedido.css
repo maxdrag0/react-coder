@@ -282,3 +282,24 @@
   font-size: var(--t-sm);
   font-weight: 600;
 }
+
+/* Primera compra: va junto al descuento porque es el dato que decide si
+   corresponde la promo. Verde y chico: es un estado, no una acción. */
+.gestion-primera-compra {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin: 0;
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--r-control);
+  background: var(--exito-fondo);
+  box-shadow: inset 0 0 0 1px var(--exito);
+  color: var(--text);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.gestion-primera-compra svg {
+  flex: none;
+  color: var(--exito);
+}

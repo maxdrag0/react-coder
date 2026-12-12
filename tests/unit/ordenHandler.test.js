@@ -5,6 +5,7 @@ const getAll = vi.fn();
 const set = vi.fn();
 const getPerfil = vi.fn();
 const getConfig = vi.fn();
+const getCompra = vi.fn();
 const update = vi.fn();
 const commit = vi.fn();
 
@@ -26,8 +27,13 @@ vi.mock("../../api/_lib/firebaseAdmin.js", () => ({
       doc: (id) => ({
         id,
         set: (...a) => set(...a),
-        get: (...a) =>
-          nombre === "config" ? getConfig(...a) : getPerfil(...a),
+        get: (...a) => {
+          // `compras` se lee para saber si el pedido ya existia: un
+          // reintento no puede sumarle otra compra al cliente.
+          if (nombre === "config") return getConfig(...a);
+          if (nombre === "compras") return getCompra(...a);
+          return getPerfil(...a);
+        },
       }),
     }),
   },
@@ -111,6 +117,8 @@ beforeEach(() => {
   // Sin documento de configuracion la tienda tiene precios: es el estado
   // antes de que nadie toque el interruptor del panel.
   getConfig.mockReset().mockResolvedValue({ exists: false });
+  // Pedido nuevo: no existia antes.
+  getCompra.mockReset().mockResolvedValue({ exists: false, data: () => ({}) });
   avisarPedido.mockReset().mockResolvedValue(undefined);
 });
 
@@ -327,9 +335,13 @@ describe("api/orden: telefono", () => {
     // entra: el formulario manda los dos juntos.
     await handler(pedido({ telefono: "11 2345-6789", ...ENVIO }), res);
     expect(res.codigo).toBe(201);
-    // La orden es la ULTIMA escritura: antes el handler guarda el telefono en
-    // el perfil, para no volver a pedirlo en el proximo pedido.
-    expect(set.mock.calls.at(-1)[0].buyer.telefono).toBe("1123456789");
+    /*
+      La orden se busca por su forma y no por su posicion entre las
+      escrituras: antes se guarda el telefono en el perfil —para no volver
+      a pedirlo— y despues se cuenta la compra del cliente.
+    */
+    const orden = set.mock.calls.map(([datos]) => datos).find((d) => d?.buyer);
+    expect(orden.buyer.telefono).toBe("1123456789");
   });
 
   it("guarda en el perfil lo que llego en el cuerpo, en una sola escritura", async () => {
@@ -688,5 +700,109 @@ describe("api/orden: la dirección de envío", () => {
       direccion: "San Martín 742",
       ciudad: "Córdoba",
     });
+  });
+});
+
+describe("api/orden: la cuenta de compras del cliente", () => {
+  const ordenGuardada = () =>
+    set.mock.calls.map(([datos]) => datos).find((d) => d?.buyer);
+
+  const contador = () =>
+    set.mock.calls
+      .map(([datos]) => datos)
+      .find((d) => d?.compras !== undefined);
+
+  it("marca el pedido como PRIMERA COMPRA cuando el cliente no tiene ninguna", async () => {
+    /*
+      Es lo que hace posible la promo de primera compra sin depender de
+      que el dueño se acuerde.
+
+      Queda escrito EN EL PEDIDO y no se deduce después: el contador del
+      cliente sigue subiendo, así que preguntarle mañana "¿cuántas lleva?"
+      no diría nada sobre este pedido.
+    */
+    await handler(pedido(), respuesta());
+    expect(ordenGuardada().primeraCompra).toBe(true);
+  });
+
+  it("y no la marca cuando ya compró antes", async () => {
+    getPerfil.mockResolvedValue({
+      exists: true,
+      data: () => ({
+        telefono: "1123456789",
+        direccion: "San Martín 742",
+        ciudad: "Córdoba",
+        compras: 3,
+      }),
+    });
+
+    await handler(pedido(), respuesta());
+    expect(ordenGuardada().primeraCompra).toBe(false);
+  });
+
+  it("le suma una compra al cliente", async () => {
+    await handler(pedido(), respuesta());
+    expect(contador().compras).toEqual({ __incremento: 1 });
+  });
+
+  it("y anota cuándo fue, con la misma fecha del pedido", async () => {
+    await handler(pedido(), respuesta());
+    expect(contador().ultimaCompraEn).toBe(ordenGuardada().date);
+  });
+
+  it("UN REINTENTO NO SUMA OTRA COMPRA", async () => {
+    /*
+      El id del pedido es el de idempotencia: un doble click o un
+      reintento de red vuelven a entrar acá. Sin esta guarda, la segunda
+      pasada le sumaría una compra que nunca existió —y con eso, la
+      promo de primera compra se perdería sola.
+    */
+    getCompra.mockResolvedValue({
+      exists: true,
+      data: () => ({ primeraCompra: true }),
+    });
+
+    await handler(pedido(), respuesta());
+    expect(contador()).toBeUndefined();
+  });
+
+  it("y tampoco le cambia la marca al pedido que ya estaba", async () => {
+    // Para la segunda pasada el contador ya subió: recalcular convertiría
+    // una primera compra en segunda sola.
+    getCompra.mockResolvedValue({
+      exists: true,
+      data: () => ({ primeraCompra: true }),
+    });
+    getPerfil.mockResolvedValue({
+      exists: true,
+      data: () => ({
+        telefono: "1123456789",
+        direccion: "San Martín 742",
+        ciudad: "Córdoba",
+        compras: 1,
+      }),
+    });
+
+    await handler(pedido(), respuesta());
+    expect(ordenGuardada().primeraCompra).toBe(true);
+  });
+
+  it("un fallo del contador NO voltea el pedido", async () => {
+    /*
+      Cuando esto corre el pedido ya está escrito y el cliente ya vio que
+      salió. Un 500 acá lo haría mandarlo de nuevo.
+    */
+    let primera = true;
+    set.mockImplementation(() => {
+      if (primera) {
+        primera = false;
+        return Promise.resolve();
+      }
+      return Promise.reject(new Error("se cayó Firestore"));
+    });
+
+    const res = respuesta();
+    await handler(pedido(), res);
+    expect(res.codigo).toBe(201);
   });
 });

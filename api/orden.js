@@ -53,6 +53,35 @@ const contar = async (codigos) => {
   }
 };
 
+/*
+  Cuántas compras lleva este cliente.
+
+  Se cuentan PEDIDOS y no unidades, igual que el contador de productos:
+  "12 unidades" y "1 bulto de 12" son la misma venta contada de dos
+  maneras.
+
+  Sirve para dos cosas. La primera es la que lo justifica: saber si una
+  compra es LA PRIMERA, de lo que depende la promo de primera compra.
+  Hasta ahora eso dependía de que el dueño se acordara. La segunda es
+  poder decir cuánto compró alguien sin recorrerle todos los pedidos.
+
+  Un fallo acá NO voltea el pedido: ya está escrito y el cliente ya vio
+  que salió.
+*/
+const contarCompraDe = async (uid, cuando) => {
+  try {
+    await db
+      .collection("users")
+      .doc(uid)
+      .set(
+        { compras: FieldValue.increment(1), ultimaCompraEn: cuando },
+        { merge: true },
+      );
+  } catch (error) {
+    console.error("No se pudo contar la compra del cliente:", error);
+  }
+};
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Solo POST." });
@@ -231,7 +260,18 @@ export default async function handler(req, res) {
     });
     if (problemas.length > 0) return res.status(409).json({ problemas });
 
-    // 6. La orden.
+    /*
+      6. La orden.
+
+      Se mira si ya existía ANTES de escribirla. El id es el de
+      idempotencia, así que un doble click o un reintento de red vuelven a
+      pasar por acá, y hay dos cosas que no pueden repetirse: sumarle otra
+      compra al cliente, y cambiarle la marca de "primera compra" a un
+      pedido que ya se guardó.
+    */
+    const ordenRef = db.collection("compras").doc(idempotencia);
+    const previa = await ordenRef.get();
+
     const orden = {
       buyer: {
         uid: usuario.uid,
@@ -260,11 +300,32 @@ export default async function handler(req, res) {
       // el orden con el que el dueno lee los pedidos.
       date: new Date().toISOString(),
       estado: "nuevo",
+      /*
+        SI ES LA PRIMERA COMPRA DE ESTA PERSONA, y queda escrito en el
+        pedido y no se deduce después: el contador del cliente sigue
+        subiendo, así que preguntarle mañana "¿cuántas lleva?" no dice
+        nada sobre este pedido. Acá queda lo que valía cuando entró.
+
+        No cuesta una lectura: el perfil ya se leyó arriba para el
+        teléfono y la dirección.
+
+        En un reintento se conserva lo que ya decía el pedido guardado.
+        Si se recalculara, el contador ya habría subido y la primera
+        compra se convertiría en segunda sola.
+      */
+      primeraCompra: previa.exists
+        ? previa.data()?.primeraCompra === true
+        : (datos.compras ?? 0) === 0,
     };
 
-    await db.collection("compras").doc(idempotencia).set(orden);
+    await ordenRef.set(orden);
 
     await contar(codigos);
+
+    // Solo si el pedido es nuevo: un reintento no suma otra compra.
+    if (!previa.exists) {
+      await contarCompraDe(usuario.uid, orden.date);
+    }
 
     /*
       El aviso por mail, DESPUES de escribir y sin poder voltear nada: un

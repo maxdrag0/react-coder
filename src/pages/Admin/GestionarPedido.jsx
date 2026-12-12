@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Printer,
   MessageCircle,
+  Sparkles,
 } from "lucide-react";
 import {
   obtenerCompraPorId,
@@ -422,6 +423,22 @@ const GestionarPedido = () => {
         lo que importa de ponerlo es ver al instante cómo queda la
         diferencia. Ceder un 20% puede dejarla en nada.
       */}
+      {/*
+        PRIMERA COMPRA, justo al lado del descuento: es el dato que
+        decide si corresponde la promo, y tenerlo en otra parte de la
+        pantalla obligaria a buscarlo cada vez.
+
+        Sale del PEDIDO y no del cliente: el contador del cliente sigue
+        subiendo, asi que preguntarle hoy cuantas lleva no dice nada
+        sobre el pedido que se esta mirando.
+      */}
+      {pedido?.primeraCompra && (
+        <p className="gestion-primera-compra">
+          <Sparkles size={16} aria-hidden="true" />
+          Primera compra de este cliente
+        </p>
+      )}
+
       <div className="gestion-descuento">
         <div className="gestion-descuento-campos">
           <div>

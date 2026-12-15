@@ -98,9 +98,13 @@ describe("El carrito en modo presupuesto", () => {
   });
 
   it("explica qué va a pasar después", () => {
-    // Nadie manda un carrito sin precios sin preguntarse qué sigue.
+    // Nadie manda un carrito sin precios sin preguntarse qué sigue. El
+    // aviso ahora arranca diciendo que el envío no está incluido, así que
+    // lo que se busca es la segunda mitad: el próximo paso.
     montar(true);
-    expect(screen.getByText(/te pasamos el presupuesto/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/te lo pasamos y coordinamos/i),
+    ).toBeInTheDocument();
   });
 
   it("con precios funciona como siempre", () => {

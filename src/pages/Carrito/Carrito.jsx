@@ -263,10 +263,22 @@ function Carrito() {
                   : "Enviar pedido"}
             </Button>
 
+            {/*
+              QUE EL ENVÍO NO ESTÁ ADENTRO va primero y en negrita. Es la
+              única sorpresa posible de este total: alguien que suma los
+              productos y ve el mismo número abajo da por hecho que eso es
+              todo lo que va a pagar, y enterarse después —por teléfono,
+              con el pedido ya hecho— es la peor forma de enterarse.
+            */}
             <p className="carrito-aviso">
+              <strong>
+                {sinPrecios
+                  ? "El presupuesto no incluye el envío."
+                  : "El precio no incluye el envío."}
+              </strong>{" "}
               {sinPrecios
-                ? "Te pasamos el presupuesto y coordinamos el pago y el envío."
-                : "Te contactamos para coordinar el pago y el envío."}
+                ? "Te lo pasamos y coordinamos el pago y el envío o retiro."
+                : "Te contactamos para coordinar el pago y el envío o retiro."}
             </p>
           </aside>
         </div>
@@ -279,8 +291,9 @@ function Carrito() {
         tittle="Pedido enviado"
         message={
           <>
-            Recibimos tu pedido. Nos ponemos en contacto a la brevedad para
-            coordinar el pago y el envío.
+            Recibimos tu pedido. <strong>El precio no incluye el envío:</strong>{" "}
+            nos ponemos en contacto a la brevedad para coordinar el pago y el
+            envío o retiro.
             <br />
             <br />
             <strong>N° de orden:</strong> {orderId}
